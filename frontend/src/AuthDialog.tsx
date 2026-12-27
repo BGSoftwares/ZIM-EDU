@@ -1,9 +1,8 @@
 import { FormEvent, useState } from "react";
-import { ArrowLeft, ArrowRight, CheckCircle2, Eye, EyeOff, LockKeyhole, School, X } from "lucide-react";
+import { ArrowRight, CheckCircle2, Eye, EyeOff, LockKeyhole, School, X } from "lucide-react";
 
 type Mode = "login" | "register";
 type Props = { mode: Mode; onClose: () => void; onModeChange: (mode: Mode) => void };
-
 const API_BASE = (import.meta.env.VITE_API_BASE_URL || "http://localhost:8000/api").replace(/\/$/, "");
 
 export default function AuthDialog({ mode, onClose, onModeChange }: Props) {
@@ -21,9 +20,7 @@ export default function AuthDialog({ mode, onClose, onModeChange }: Props) {
     const endpoint = mode === "login" ? "/auth/login/" : "/schools/register/";
     try {
       const response = await fetch(`${API_BASE}${endpoint}`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(values),
+        method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(values),
       });
       const data = await response.json();
       if (!response.ok) {
@@ -44,9 +41,31 @@ export default function AuthDialog({ mode, onClose, onModeChange }: Props) {
       }
     } catch (err) {
       setError(err instanceof Error ? err.message : "Unable to connect. Please try again.");
-    } finally {
-      setBusy(false);
-    }
+    } finally { setBusy(false); }
+  }
+
+  async function changePassword(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault(); setBusy(true); setError("");
+    const values = Object.fromEntries(new FormData(event.currentTarget).entries());
+    try {
+      const response = await fetch(`${API_BASE}/auth/change-password/`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Authorization: `Token ${currentToken}` },
+        body: JSON.stringify(values),
+      });
+      const data = await response.json();
+      if (!response.ok) {
+        const detail = data.detail || Object.values(data).flat().join(" ");
+        throw new Error(typeof detail === "string" ? detail : "Unable to update your password.");
+      }
+      localStorage.setItem("zim_edu_token", data.token);
+      const user = JSON.parse(localStorage.getItem("zim_edu_user") || "{}");
+      localStorage.setItem("zim_edu_user", JSON.stringify({ ...user, must_change_password: false }));
+      setForcePasswordChange(false);
+      setMessage("Your password has been changed. Your account is now ready to use.");
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Unable to update your password.");
+    } finally { setBusy(false); }
   }
 
   return (
@@ -54,7 +73,19 @@ export default function AuthDialog({ mode, onClose, onModeChange }: Props) {
       <section className="auth-dialog" role="dialog" aria-modal="true" aria-labelledby="auth-title">
         <button className="auth-close" onClick={onClose} aria-label="Close"><X size={20}/></button>
         <span className="auth-mark"><School size={23}/></span>
-        {forcePasswordChange ? (\n          <><span className="eyebrow">FIRST SIGN-IN SECURITY</span><h2 id="auth-title">Create your own password.</h2><p className="auth-intro">Your school administrator created a temporary password. Change it before continuing.</p><form className="auth-form" onSubmit={changePassword}><label>Current temporary password<input name="current_password" type="password" required autoComplete="current-password"/></label><label>New password<input name="new_password" type="password" required minLength={10} autoComplete="new-password" placeholder="At least 10 characters"/></label>{error && <p className="auth-error" role="alert">{error}</p>}<button className="button auth-submit" type="submit" disabled={busy}>{busy ? "Updating..." : "Change password"} <ArrowRight size={16}/></button></form></>\n        ) : message ? (
+        {forcePasswordChange ? (
+          <>
+            <span className="eyebrow">FIRST SIGN-IN SECURITY</span>
+            <h2 id="auth-title">Create your own password.</h2>
+            <p className="auth-intro">Your school administrator created a temporary password. Change it before continuing.</p>
+            <form className="auth-form" onSubmit={changePassword}>
+              <label>Current temporary password<input name="current_password" type="password" required autoComplete="current-password"/></label>
+              <label>New password<input name="new_password" type="password" required minLength={10} autoComplete="new-password" placeholder="At least 10 characters"/></label>
+              {error && <p className="auth-error" role="alert">{error}</p>}
+              <button className="button auth-submit" type="submit" disabled={busy}>{busy ? "Updating..." : "Change password"} <ArrowRight size={16}/></button>
+            </form>
+          </>
+        ) : message ? (
           <div className="auth-result">
             <CheckCircle2 size={38}/>
             <h2 id="auth-title">{mode === "login" ? "You're signed in" : "Registration received"}</h2>
