@@ -80,6 +80,10 @@ class SchoolMemberSerializer(serializers.ModelSerializer):
             raise serializers.ValidationError("School administrators cannot create this role.")
         return value
 
+    def validate_password(self, value):
+        password_validation.validate_password(value, self.context["request"].user)
+        return value
+
     def validate_email(self, value):
         if User.objects.filter(email__iexact=value).exists():
             raise serializers.ValidationError("An account with this email already exists.")
