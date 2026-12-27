@@ -11,6 +11,8 @@ export default function AuthDialog({ mode, onClose, onModeChange }: Props) {
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
   const [showPassword, setShowPassword] = useState(false);
+  const [forcePasswordChange, setForcePasswordChange] = useState(false);
+  const [currentToken, setCurrentToken] = useState("");
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -31,7 +33,12 @@ export default function AuthDialog({ mode, onClose, onModeChange }: Props) {
       if (mode === "login") {
         localStorage.setItem("zim_edu_token", data.token);
         localStorage.setItem("zim_edu_user", JSON.stringify(data.user));
-        setMessage(`Welcome back, ${data.user.first_name || data.user.username}. You are signed in as ${data.user.role_label}.`);
+        if (data.user.must_change_password) {
+          setCurrentToken(data.token);
+          setForcePasswordChange(true);
+        } else {
+          setMessage(`Welcome back, ${data.user.first_name || data.user.username}. You are signed in as ${data.user.role_label}.`);
+        }
       } else {
         setMessage("Your school registration has been submitted. A ZIM EDU platform administrator must approve it before the school administrator can sign in.");
       }
@@ -47,7 +54,7 @@ export default function AuthDialog({ mode, onClose, onModeChange }: Props) {
       <section className="auth-dialog" role="dialog" aria-modal="true" aria-labelledby="auth-title">
         <button className="auth-close" onClick={onClose} aria-label="Close"><X size={20}/></button>
         <span className="auth-mark"><School size={23}/></span>
-        {message ? (
+        {forcePasswordChange ? (\n          <><span className="eyebrow">FIRST SIGN-IN SECURITY</span><h2 id="auth-title">Create your own password.</h2><p className="auth-intro">Your school administrator created a temporary password. Change it before continuing.</p><form className="auth-form" onSubmit={changePassword}><label>Current temporary password<input name="current_password" type="password" required autoComplete="current-password"/></label><label>New password<input name="new_password" type="password" required minLength={10} autoComplete="new-password" placeholder="At least 10 characters"/></label>{error && <p className="auth-error" role="alert">{error}</p>}<button className="button auth-submit" type="submit" disabled={busy}>{busy ? "Updating..." : "Change password"} <ArrowRight size={16}/></button></form></>\n        ) : message ? (
           <div className="auth-result">
             <CheckCircle2 size={38}/>
             <h2 id="auth-title">{mode === "login" ? "You're signed in" : "Registration received"}</h2>
