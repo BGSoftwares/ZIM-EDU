@@ -37,7 +37,7 @@ class AuditEvent(models.Model):
 
     class Meta:
         ordering = ["-created_at"]
-        indexes = [models.Index(fields=["school", "created_at"], name="accounts_audit_school_created_idx"), models.Index(fields=["actor", "created_at"], name="accounts_audit_actor_created_idx")]
+        indexes = [models.Index(fields=["school", "created_at"], name="acct_audit_school_created"), models.Index(fields=["actor", "created_at"], name="acct_audit_actor_created")]
 
     def __str__(self):
         return f"{self.action} at {self.created_at:%Y-%m-%d %H:%M}"
