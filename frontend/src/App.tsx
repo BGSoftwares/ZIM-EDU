@@ -17,13 +17,31 @@ const subjects = ["Mathematics", "English Language", "Combined Science", "Biolog
 
 function App() {
   const [authMode, setAuthMode] = useState<"login" | "register" | null>(null);
-  const [sessionVersion, setSessionVersion] = useState(0);
-  const storedUser = (() => { try { return JSON.parse(localStorage.getItem("zim_edu_user") || "null"); } catch { return null; } })();
+  const [storedUser, setStoredUser] = useState<any>(null);
+  const [sessionLoading, setSessionLoading] = useState(true);
+  useEffect(() => {
+    let active = true;
+    apiFetch("/auth/me/").then(async response => {
+      if (response.ok) {
+        const user = await response.json();
+        if (active) setStoredUser(user);
+      }
+    }).catch(() => {
+      if (active) setStoredUser(null);
+    }).finally(() => {
+      if (active) setSessionLoading(false);
+    });
+    return () => { active = false; };
+  }, []);
   const isPlatformAdmin = storedUser && (storedUser.role === "super_admin" || storedUser.is_superuser);
   const isSchoolAdmin = storedUser && storedUser.role === "school_admin";
-  const logout = async () => { const token = localStorage.getItem("zim_edu_token"); try { await fetch((import.meta.env.VITE_API_BASE_URL || "http://localhost:8000/api").replace(/\/$/, "") + "/auth/logout/", { method: "POST", headers: { Authorization: `Token ${token}` } }); } finally { localStorage.removeItem("zim_edu_token"); localStorage.removeItem("zim_edu_user"); setSessionVersion(v => v + 1); } };
-  if (sessionLoading) return <div className="site-shell" aria-live="polite">Loading your secure ZIM EDU session…</div>;\n  if (isPlatformAdmin) return <PlatformDashboard key={sessionVersion} user={storedUser} onLogout={logout} />;
-  if (isSchoolAdmin) return <SchoolAdminDashboard key={sessionVersion} user={storedUser} onLogout={logout} />;
+  const logout = async () => {
+    try { await apiFetch("/auth/logout/", { method: "POST" }); }
+    finally { setStoredUser(null); }
+  };
+  if (sessionLoading) return <div className="site-shell" aria-live="polite">Loading your secure ZIM EDU session…</div>;
+  if (isPlatformAdmin) return <PlatformDashboard user={storedUser} onLogout={logout} />;
+  if (isSchoolAdmin) return <SchoolAdminDashboard user={storedUser} onLogout={logout} />;
   return (
     <div className="site-shell">
       <header className="topbar">
