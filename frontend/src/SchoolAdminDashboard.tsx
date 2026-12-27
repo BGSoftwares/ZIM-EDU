@@ -1,4 +1,4 @@
-import { FormEvent, useCallback, useEffect, useMemo, useState } from "react";
+import { FormEvent, useCallback, useEffect, useMemo, useState } from "react";\nimport { apiFetch, readApiError } from "./api";
 import { BookOpen, GraduationCap, LogOut, RefreshCw, Search, ShieldCheck, UserPlus, Users } from "lucide-react";
 
 const API = (import.meta.env.VITE_API_BASE_URL || "http://localhost:8000/api").replace(/\/$/, "");
@@ -22,9 +22,9 @@ export default function SchoolAdminDashboard({ user, onLogout }: { user: SchoolU
     setLoading(true);
     setError("");
     try {
-      const response = await fetch(`${API}/schools/members/`, { headers: { Authorization: `Token ${token}` } });
+      const response = await apiFetch("/schools/members/");
       const data: unknown = await response.json();
-      if (!response.ok) throw new Error(typeof data === "object" && data !== null && "detail" in data ? String(data.detail) : "Unable to load school members.");
+      if (!response.ok) throw new Error(await readApiError(response,"Unable to load school members."));
       if (!Array.isArray(data)) throw new Error("The server returned an unexpected member list.");
       setMembers(data as Member[]);
     } catch (err) {
