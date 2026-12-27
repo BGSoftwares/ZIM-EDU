@@ -1,4 +1,5 @@
-import { useEffect, useState } from "react";\nimport { apiFetch } from "./api";
+import { useEffect, useState } from "react";
+import { apiFetch } from "./api";
 import AuthDialog from "./AuthDialog";
 import PlatformDashboard from "./PlatformDashboard";
 import SchoolAdminDashboard from "./SchoolAdminDashboard";
