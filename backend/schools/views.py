@@ -53,10 +53,10 @@ class PlatformSchoolApprovalView(APIView):
             record_audit_event(action="school.approved", actor=request.user, school=school, target=school, request=request)
             message = "School approved. Its registered school administrator can now sign in."
         else:
-            school.status = School.Status.SUSPENDED
+            school.status = School.Status.SUSPENDED if decision == "suspend" else School.Status.REJECTED
             school.save(update_fields=["status", "updated_at"])
             school.members.update(is_active=False)
-            record_audit_event(action=f"school.{decision}ed" if decision == "suspend" else "school.rejected", actor=request.user, school=school, target=school, request=request)
+            record_audit_event(action="school.suspended" if decision == "suspend" else "school.rejected", actor=request.user, school=school, target=school, request=request)
             message = "School suspended." if decision == "suspend" else "School registration rejected."
         return Response({"detail": message, "school": SchoolSummarySerializer(school).data})
 
