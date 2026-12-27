@@ -100,7 +100,9 @@ class AuthenticationApiTests(TestCase):
         response = self.client.get("/api/schools/members/")
         self.assertEqual(response.status_code, 403)
 
-    def test_change_password_updates_password_and_preserves_session(self):
+    def test_change_password_updates_password_and_preserves_first_login_session(self):
+        self.user.must_change_password = True
+        self.user.save(update_fields=["must_change_password"])
         self.assertEqual(self.login().status_code, 200)
         response = self.client.post(
             "/api/auth/change-password/",
