@@ -4,3 +4,31 @@
 @media(max-width:900px){.topbar{padding:0 5%}.desktop-nav{gap:17px}.hero{padding:65px 6%;gap:2%}.hero-art{transform:scale(.88)}.section,.curriculum-section{padding-left:6%;padding-right:6%}.trust-strip{padding:0 6%}.schools-section{padding:60px 6%}}
 @media(max-width:680px){.topbar{height:70px}.desktop-nav,.nav-actions{display:none}.mobile-menu{display:block}.hero{grid-template-columns:1fr;padding:57px 7% 30px;background:linear-gradient(180deg,#fff 58%,#fbf7f5 58%)}h1{font-size:47px}.hero-lead{font-size:14px}.hero-proof{margin-top:27px;gap:12px}.hero-art{height:350px;transform:scale(.82);margin:-4px -25px 0}.trust-strip{height:auto;padding:20px 7%;gap:15px;justify-content:center;flex-wrap:wrap}.trust-strip span{width:100%;text-align:center}.trust-strip b{font-size:10px}.section{padding:65px 7%}.section-heading{display:block}.section-heading h2,.schools-section h2{font-size:30px}.section-heading>p{margin-top:15px}.resource-grid{grid-template-columns:1fr 1fr;gap:10px}.resource-card{padding:18px 15px}.resource-card h3{font-size:13px}.resource-card p{font-size:11px;min-height:65px}.curriculum-section{grid-template-columns:1fr;padding:58px 7%;gap:35px}.curriculum-section h2{font-size:39px}.subject-panel{padding:18px}.subject-list{column-gap:15px}.subject-list span{font-size:10px}.schools-section{padding:52px 7%;flex-wrap:wrap;gap:17px}.schools-section>div:nth-child(2){flex-basis:calc(100% - 80px)}.schools-section .button{margin-left:77px}.cta-section h2{font-size:34px}footer{padding:28px 7%;gap:14px}footer>p{width:100%}footer .copyright{margin-left:0;width:100%}}
 @media(max-width:390px){h1{font-size:41px}.resource-grid{grid-template-columns:1fr}.resource-card p{min-height:0}.hero-art{transform:scale(.72);margin:-25px -45px -15px}.subject-list{grid-template-columns:1fr}}
+
+/* Authentication and school onboarding */
+.login-link{border:0;background:transparent;padding:8px 0;color:#5d565e;font:700 13px 'DM Sans',sans-serif;cursor:pointer}
+.auth-backdrop{position:fixed;inset:0;z-index:50;background:#21131dcc;display:grid;place-items:center;padding:20px;overflow-y:auto}
+.auth-dialog{position:relative;width:min(100%,560px);max-height:min(90vh,900px);overflow-y:auto;background:#fff;border-radius:15px;padding:34px;box-shadow:0 28px 90px #16081166}
+.auth-close{position:absolute;right:17px;top:17px;width:34px;height:34px;display:grid;place-items:center;border:1px solid #eee8e8;border-radius:50%;background:#fff;color:#6f6269;cursor:pointer}
+.auth-mark{width:45px;height:45px;display:grid;place-items:center;border-radius:12px;background:#f7e9ed;color:var(--wine);margin-bottom:19px}
+.auth-dialog h2{font:800 29px Manrope,sans-serif;letter-spacing:-1.2px;margin:9px 0}
+.auth-intro{font-size:12px;line-height:1.7;color:var(--muted);margin:0 0 22px}
+.auth-form{display:grid;gap:14px}
+.auth-form label{display:grid;gap:6px;font-size:11px;font-weight:700;color:#554b53}
+.auth-form input{width:100%;height:42px;border:1px solid #e6dfe2;border-radius:7px;padding:0 12px;font:12px 'DM Sans',sans-serif;color:#2b252a;outline:none;background:white}
+.auth-form input:focus{border-color:#9e536b;box-shadow:0 0 0 3px #791c3612}
+.auth-form-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.password-field{position:relative}
+.password-field input{padding-right:43px}
+.password-field button{position:absolute;right:7px;top:5px;width:32px;height:32px;display:grid;place-items:center;border:0;background:transparent;color:#887d84;cursor:pointer}
+.auth-submit{width:100%;border:0;cursor:pointer;margin-top:4px}
+.auth-submit:disabled{opacity:.65;cursor:wait}
+.auth-error{margin:0;padding:10px 12px;background:#fff0f0;border-radius:6px;color:#a52c35;font-size:11px;line-height:1.6}
+.auth-switch{text-align:center;color:#756c73;font-size:11px;margin:19px 0 13px}
+.auth-switch button{border:0;background:none;color:var(--wine);font:700 11px 'DM Sans',sans-serif;cursor:pointer}
+.auth-security{display:flex;align-items:center;justify-content:center;gap:6px;color:#9a9097;font-size:9px;margin:0}
+.auth-result{text-align:center;padding:30px 5px 12px}
+.auth-result>svg{color:#37855d}
+.auth-result p{font-size:12px;line-height:1.8;color:var(--muted);margin:13px 0 24px}
+.auth-result .button{width:100%}
+@media(max-width:560px){.auth-dialog{padding:27px 20px}.auth-form-grid{grid-template-columns:1fr}.auth-dialog h2{font-size:25px}}
