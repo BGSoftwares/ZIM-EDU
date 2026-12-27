@@ -26,8 +26,8 @@ export default function AuthDialog({ mode, onClose, onModeChange, onAuthenticate
     const endpoint = mode === "login" ? "/auth/login/" : "/schools/register/";
     try {
       const response = await apiFetch(endpoint, { method: "POST", body: JSON.stringify(values) });
-      const data = await response.json();
       if (!response.ok) throw new Error(await readApiError(response, "Please check the information and try again."));
+      const data = await response.json();
       if (mode === "login") {
         setPendingUser(data.user);
         if (data.user.must_change_password) setForcePasswordChange(true);
@@ -45,8 +45,8 @@ export default function AuthDialog({ mode, onClose, onModeChange, onAuthenticate
     const values = Object.fromEntries(new FormData(event.currentTarget).entries());
     try {
       const response = await apiFetch("/auth/change-password/", { method: "POST", body: JSON.stringify(values) });
-      const data = await response.json();
       if (!response.ok) throw new Error(await readApiError(response, "Unable to update your password."));
+      const data = await response.json();
       onAuthenticated(data.user);
       onClose();
     } catch (err) {
