@@ -1,16 +1,14 @@
 from django.contrib.auth import update_session_auth_hash
-from django.utils import timezone
 from rest_framework import permissions, status
 from rest_framework.authtoken.models import Token
 from rest_framework.response import Response
 from rest_framework.views import APIView
-
 from .serializers import LoginSerializer, ChangePasswordSerializer, UserProfileSerializer
+from .throttles import LoginRateThrottle
 
 class LoginView(APIView):
     permission_classes = [permissions.AllowAny]
-    throttle_scope = "login"
-
+    throttle_classes = [LoginRateThrottle]
     def post(self, request):
         serializer = LoginSerializer(data=request.data, context={"request": request})
         serializer.is_valid(raise_exception=True)
@@ -20,20 +18,17 @@ class LoginView(APIView):
 
 class LogoutView(APIView):
     permission_classes = [permissions.IsAuthenticated]
-
     def post(self, request):
         Token.objects.filter(user=request.user).delete()
         return Response(status=status.HTTP_204_NO_CONTENT)
 
 class CurrentUserView(APIView):
     permission_classes = [permissions.IsAuthenticated]
-
     def get(self, request):
         return Response(UserProfileSerializer(request.user).data)
 
 class ChangePasswordView(APIView):
     permission_classes = [permissions.IsAuthenticated]
-
     def post(self, request):
         serializer = ChangePasswordSerializer(data=request.data, context={"request": request})
         serializer.is_valid(raise_exception=True)
