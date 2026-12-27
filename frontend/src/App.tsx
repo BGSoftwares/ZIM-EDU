@@ -1,3 +1,5 @@
+import { useState } from "react";
+import AuthDialog from "./AuthDialog";
 import { ArrowRight, BookOpen, BrainCircuit, ClipboardCheck, GraduationCap, Menu, PlayCircle, School, Sparkles, Users } from "lucide-react";
 
 const resources = [
@@ -12,12 +14,13 @@ const resources = [
 const subjects = ["Mathematics", "English Language", "Combined Science", "Biology", "Chemistry", "Physics", "Commerce", "Geography", "History", "Computer Science", "Agriculture", "Heritage Studies"];
 
 function App() {
+  const [authMode, setAuthMode] = useState<"login" | "register" | null>(null);
   return (
     <div className="site-shell">
       <header className="topbar">
         <a className="brand" href="#" aria-label="ZIM EDU home"><span className="brand-mark">Z</span><span>ZIM <b>EDU</b><small>LEARNING WITHOUT LIMITS</small></span></a>
         <nav className="desktop-nav"><a href="#resources">Resources</a><a href="#curriculum">Curriculum</a><a href="#schools">For schools</a><a href="#about">About</a></nav>
-        <div className="nav-actions"><a className="login-link" href="#login">Log in</a><a className="button button-small" href="#get-started">Get started <ArrowRight size={16}/></a></div>
+        <div className="nav-actions"><button className="login-link" type="button" onClick={() => setAuthMode("login")}>Log in</button><button className="button button-small" type="button" onClick={() => setAuthMode("register")}>Get started <ArrowRight size={16}/></button></div>
         <button className="mobile-menu" aria-label="Open menu"><Menu/></button>
       </header>
 
@@ -51,10 +54,11 @@ function App() {
 
         <section className="curriculum-section" id="curriculum"><div><span className="eyebrow light">LEARNING THAT FITS YOUR PATH</span><h2>Relevant subjects.<br/><em>Clear direction.</em></h2><p>Build a learning programme around the curriculum and subjects that matter to you.</p><a className="button button-light" href="#get-started">Explore curriculum <ArrowRight size={17}/></a></div><div className="subject-panel"><div className="subject-panel-head"><b>SUBJECTS ON OFFER</b><span>CURRICULUM-ALIGNED</span></div><div className="subject-list">{subjects.map((subject, index)=><span key={subject}><i>{String(index+1).padStart(2,"0")}</i>{subject}<ArrowRight size={14}/></span>)}</div></div></section>
 
-        <section className="schools-section" id="schools"><div className="school-icon"><School size={30}/></div><div><span className="eyebrow">FOR EDUCATIONAL INSTITUTIONS</span><h2>Stronger schools start with <em>connected learning.</em></h2><p>Give your school a shared digital learning space for resources, teaching support and learner progress.</p></div><a className="button button-outline" href="#get-started">Partner with ZIM EDU <ArrowRight size={17}/></a></section>
+        <section className="schools-section" id="schools"><div className="school-icon"><School size={30}/></div><div><span className="eyebrow">FOR EDUCATIONAL INSTITUTIONS</span><h2>Stronger schools start with <em>connected learning.</em></h2><p>Give your school a shared digital learning space for resources, teaching support and learner progress.</p></div><button className="button button-outline" type="button" onClick={() => setAuthMode("register")}>Partner with ZIM EDU <ArrowRight size={17}/></button></section>
 
-        <section className="cta-section" id="get-started"><span className="eyebrow light">YOUR NEXT CHAPTER STARTS HERE</span><h2>Ready to learn with <em>purpose?</em></h2><p>Join a learning experience designed to help Zimbabwean learners move forward.</p><a className="button button-light" href="mailto:hello@zim-edu.example">Register your interest <ArrowRight size={17}/></a><small>Registration and account services are being developed.</small></section>
+        <section className="cta-section" id="get-started"><span className="eyebrow light">YOUR NEXT CHAPTER STARTS HERE</span><h2>Ready to learn with <em>purpose?</em></h2><p>Join a learning experience designed to help Zimbabwean learners move forward.</p><button className="button button-light" type="button" onClick={() => setAuthMode("register")}>Register your school <ArrowRight size={17}/></button><small>School registrations are reviewed by the ZIM EDU platform team.</small></section>
       </main>
+      {authMode && <AuthDialog mode={authMode} onClose={() => setAuthMode(null)} onModeChange={setAuthMode}/>}
 
       <footer id="about"><a className="brand footer-brand" href="#"><span className="brand-mark">Z</span><span>ZIM <b>EDU</b><small>DIGITAL LEARNING FOR ACADEMIC EXCELLENCE</small></span></a><p>Built to support better learning journeys across Zimbabwe.</p><span className="copyright">© {new Date().getFullYear()} ZIM EDU. Platform under development.</span></footer>
     </div>
