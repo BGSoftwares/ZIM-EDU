@@ -8,6 +8,7 @@ class School(models.Model):
         PENDING = "pending", "Pending approval"
         APPROVED = "approved", "Approved"
         SUSPENDED = "suspended", "Suspended"
+        REJECTED = "rejected", "Rejected"
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     name = models.CharField(max_length=180)
