@@ -59,7 +59,7 @@ The API validates the new password, clears the forced-change flag and rotates th
 This creates a pending school and an inactive school-administrator account in one database transaction. Registration is not self-approving. A platform administrator must approve the school before the administrator can sign in.
 
 ### Platform school queue
-- `GET /api/schools/platform/` — platform administrators only; optional `?status=pending`, `approved` or `suspended`.
+- `GET /api/schools/platform/` — platform administrators only; optional `?status=pending`, `approved`, `suspended` or `rejected`.
 - `POST /api/schools/platform/{school_uuid}/decision/` — platform administrators only.
 
 Decision body:
