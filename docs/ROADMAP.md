@@ -1,0 +1,57 @@
+# ZIM EDU implementation roadmap
+
+## Milestone 0 — Repository foundation
+- [x] Repository documentation and development principles.
+- [x] Django API scaffold and health endpoint.
+- [x] React/TypeScript responsive landing page.
+- [x] CI checks for backend and frontend.
+
+## Milestone 1 — Identity and tenancy
+- [x] Custom user model and role model.
+- [x] School registration with pending approval lifecycle.
+- [x] Platform administrator school approval, suspension and rejection.
+- [x] Token login, logout, current-user profile and password change.
+- [x] School-scoped member creation and listing.
+- [x] Initial school membership isolation tests.
+- [x] Audit events for school lifecycle and member creation.
+- [ ] Password reset and email verification.
+- [ ] MFA for privileged users.
+- [ ] Complete object-level tenant policy for future academic, content, finance and reporting models.
+
+## Milestone 2 — Academic configuration
+- [ ] Curriculum, education level, grade/form and academic year.
+- [ ] Subjects, topics and learning objectives.
+- [ ] Class groups, enrolments and teacher allocations.
+
+## Milestone 3 — Learning resources
+- [ ] Resource metadata, upload workflow and moderation.
+- [ ] Textbooks, notes, authorised past papers and marking guides.
+- [ ] Video resources, flashcards and worked examples.
+- [ ] Download entitlements and low-bandwidth support.
+
+## Milestone 4 — Assessments and analytics
+- [ ] Question bank and assessment builder.
+- [ ] Objective marking and teacher-marked responses.
+- [ ] Learner progress and teacher/class analytics.
+- [ ] Parent access to linked learner reports.
+
+## Milestone 5 — AI learning assistant
+- [ ] Provider abstraction and secure key management.
+- [ ] Approved-content ingestion and retrieval.
+- [ ] Source-aware tutoring and answer quality safeguards.
+- [ ] Generated practice material clearly labelled as AI-created.
+
+## Milestone 6 — Commercial operations
+- [ ] Configurable subscription plans and subject entitlements.
+- [ ] Payment provider integration and server-side verification.
+- [ ] Invoice and receipt records.
+- [ ] Auditable school partnership allocation ledger.
+
+## Milestone 7 — Production readiness
+- [ ] CI/CD, containers and deployment configuration.
+- [ ] Database backups and restore drill.
+- [ ] Security, accessibility and performance testing.
+- [ ] Monitoring, alerting and operational documentation.
+
+## Definition of done
+A feature is complete only when backend authorization, validation, tests, frontend integration, error states and documentation are in place. Mock data and visual placeholders do not count as production functionality.
