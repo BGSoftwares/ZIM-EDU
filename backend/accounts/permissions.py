@@ -1,18 +1,22 @@
-from rest_framework.permissions import BasePermission, SAFE_METHODS
+from rest_framework.permissions import BasePermission
+
+class IsAuthenticatedAndPasswordChanged(BasePermission):
+    message = "You must change your temporary password before accessing this resource."
+    def has_permission(self, request, view):
+        user = request.user
+        return bool(user and user.is_authenticated and user.is_active and not getattr(user, "must_change_password", False))
 
 class IsPlatformAdministrator(BasePermission):
     message = "Platform administrator access is required."
-
     def has_permission(self, request, view):
         user = request.user
-        return bool(user and user.is_authenticated and (user.is_superuser or getattr(user, "role", None) == "super_admin"))
+        return bool(user and user.is_authenticated and user.is_active and not getattr(user, "must_change_password", False) and (user.is_superuser or getattr(user, "role", None) == "super_admin"))
 
 class IsApprovedSchoolMember(BasePermission):
     message = "An active account linked to an approved school is required."
-
     def has_permission(self, request, view):
         user = request.user
-        if not user or not user.is_authenticated or not user.is_active:
+        if not user or not user.is_authenticated or not user.is_active or getattr(user, "must_change_password", False):
             return False
         if user.is_superuser or getattr(user, "role", None) == "super_admin":
             return True
@@ -21,10 +25,9 @@ class IsApprovedSchoolMember(BasePermission):
 
 class IsSchoolObjectMember(BasePermission):
     message = "You do not have access to this school's records."
-
     def has_object_permission(self, request, view, obj):
         user = request.user
-        if not user or not user.is_authenticated:
+        if not user or not user.is_authenticated or not user.is_active or getattr(user, "must_change_password", False):
             return False
         if user.is_superuser or getattr(user, "role", None) == "super_admin":
             return True
