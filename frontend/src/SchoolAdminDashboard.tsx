@@ -1,7 +1,7 @@
-import { FormEvent, useCallback, useEffect, useMemo, useState } from "react";\nimport { apiFetch, readApiError } from "./api";
+import { FormEvent, useCallback, useEffect, useMemo, useState } from "react";
+import { apiFetch, readApiError } from "./api";
 import { BookOpen, GraduationCap, LogOut, RefreshCw, Search, ShieldCheck, UserPlus, Users } from "lucide-react";
 
-const API = (import.meta.env.VITE_API_BASE_URL || "http://localhost:8000/api").replace(/\/$/, "");
 type Member = { id: number; username: string; email: string; first_name: string; last_name: string; phone_number?: string; role: string; is_active: boolean; must_change_password: boolean };
 type SchoolUser = { username: string; first_name?: string; last_name?: string; role: string; school_name?: string };
 type NewMember = { first_name: string; last_name: string; username: string; email: string; phone_number: string; role: "teacher" | "student" | "parent"; password: string };
