@@ -4,6 +4,7 @@ from rest_framework.authtoken.models import Token
 from rest_framework.response import Response
 from rest_framework.views import APIView
 from .serializers import LoginSerializer, ChangePasswordSerializer, UserProfileSerializer
+from .audit import record_audit_event
 from .throttles import LoginRateThrottle
 
 class LoginView(APIView):
@@ -14,11 +15,13 @@ class LoginView(APIView):
         serializer.is_valid(raise_exception=True)
         user = serializer.validated_data["user"]
         token, _ = Token.objects.get_or_create(user=user)
+        record_audit_event(action="auth.login", actor=user, school=user.school, target=user, request=request)
         return Response({"token": token.key, "user": UserProfileSerializer(user).data})
 
 class LogoutView(APIView):
     permission_classes = [permissions.IsAuthenticated]
     def post(self, request):
+        record_audit_event(action="auth.logout", actor=request.user, school=request.user.school, target=request.user, request=request)
         Token.objects.filter(user=request.user).delete()
         return Response(status=status.HTTP_204_NO_CONTENT)
 
@@ -38,5 +41,6 @@ class ChangePasswordView(APIView):
         user.save(update_fields=["password", "must_change_password"])
         Token.objects.filter(user=user).delete()
         token = Token.objects.create(user=user)
+        record_audit_event(action="auth.password_changed", actor=user, school=user.school, target=user, request=request)
         update_session_auth_hash(request, user)
         return Response({"detail": "Password updated successfully.", "token": token.key})
