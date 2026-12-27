@@ -26,6 +26,13 @@ class AuthenticationApiTests(TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertTrue(response.data["token"])
         self.assertEqual(response.data["user"]["role"], User.Role.STUDENT)
+    def test_pending_school_account_is_told_to_wait_for_approval(self):
+        self.school.status = School.Status.PENDING
+        self.school.save(update_fields=["status"])
+        response = self.client.post("/api/auth/login/", {"identifier": "learner@example.test", "password": "Strong-test-pass-123"}, format="json")
+        self.assertEqual(response.status_code, 400)
+        self.assertIn("not yet been approved", str(response.data))
+
     def test_login_rejects_wrong_password(self):
         response = self.client.post("/api/auth/login/", {"identifier": "learner01", "password": "wrong-password"}, format="json")
         self.assertEqual(response.status_code, 400)
