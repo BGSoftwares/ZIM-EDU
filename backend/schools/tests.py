@@ -64,6 +64,20 @@ class SchoolTenantIsolationTests(TestCase):
         ids = {row["id"] for row in response.data}
         self.assertEqual(ids, {self.admin_a.id, self.student_a.id})
         self.assertNotIn(self.student_b.id, ids)
+    def test_school_admin_creates_member_in_own_school_with_forced_password_change(self):
+        self.client.force_authenticate(self.admin_a)
+        response = self.client.post("/api/schools/members/", {
+            "username": "newteacher", "email": "newteacher@example.test",
+            "first_name": "New", "last_name": "Teacher", "role": User.Role.TEACHER,
+            "password": "Teacher-Temporary-Password-123",
+        }, format="json")
+        self.assertEqual(response.status_code, 201)
+        member = User.objects.get(username="newteacher")
+        self.assertEqual(member.school_id, self.school_a.id)
+        self.assertEqual(member.role, User.Role.TEACHER)
+        self.assertTrue(member.must_change_password)
+        self.assertTrue(AuditEvent.objects.filter(action="school.member_created", actor=self.admin_a, target_id=str(member.id)).exists())
+
     def test_student_cannot_list_school_members(self):
         self.client.force_authenticate(self.student_a)
         self.assertEqual(self.client.get("/api/schools/members/").status_code, 403)
