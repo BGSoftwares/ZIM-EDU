@@ -23,6 +23,6 @@ class Migration(migrations.Migration):
             ],
             options={"ordering": ["-created_at"]},
         ),
-        migrations.AddIndex(model_name="auditevent", index=models.Index(fields=["school", "created_at"], name="accounts_audit_school_created_idx")),
-        migrations.AddIndex(model_name="auditevent", index=models.Index(fields=["actor", "created_at"], name="accounts_audit_actor_created_idx")),
+        migrations.AddIndex(model_name="auditevent", index=models.Index(fields=["school", "created_at"], name="acct_audit_school_created")),
+        migrations.AddIndex(model_name="auditevent", index=models.Index(fields=["actor", "created_at"], name="acct_audit_actor_created")),
     ]
