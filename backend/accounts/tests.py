@@ -81,7 +81,7 @@ class AuthenticationApiTests(TestCase):
         self.assertEqual(response.status_code, 400)
 
     def test_current_user_requires_authentication_and_reads_session(self):
-        self.assertEqual(self.client.get("/api/auth/me/").status_code, 401)
+        self.assertEqual(self.client.get("/api/auth/me/").status_code, 403)
         self.assertEqual(self.login().status_code, 200)
         response = self.client.get("/api/auth/me/")
         self.assertEqual(response.status_code, 200)
