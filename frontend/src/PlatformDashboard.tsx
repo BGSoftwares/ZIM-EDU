@@ -1,7 +1,7 @@
-import { useEffect, useMemo, useState } from "react";\nimport { apiFetch, readApiError } from "./api";
+import { useEffect, useMemo, useState } from "react";
+import { apiFetch, readApiError } from "./api";
 import { Activity, ArrowDownRight, ArrowUpRight, Building2, Check, Clock3, GraduationCap, LogOut, RefreshCw, Search, ShieldCheck, Users, X } from "lucide-react";
 
-const API=(import.meta.env.VITE_API_BASE_URL||"http://localhost:8000/api").replace(/\/$/,"");
 type School={id:string;name:string;registration_number?:string;contact_email?:string;contact_phone?:string;address?:string;status:string;member_count?:number;created_at?:string};
 type User={username:string;first_name?:string;last_name?:string;role:string;role_label?:string;school?:string;must_change_password?:boolean};
 export default function PlatformDashboard({user,onLogout}:{user:User;onLogout:()=>void}){
