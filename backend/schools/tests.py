@@ -2,6 +2,7 @@ from django.contrib.auth import get_user_model
 from django.test import TestCase
 from rest_framework.test import APIClient
 from .models import School
+from accounts.models import AuditEvent
 User = get_user_model()
 
 class SchoolModelTests(TestCase):
@@ -29,6 +30,7 @@ class SchoolOnboardingApiTests(TestCase):
         self.assertEqual(admin.role, User.Role.SCHOOL_ADMIN)
         self.assertFalse(admin.is_active)
         self.assertEqual(admin.school_id, school.id)
+        self.assertTrue(AuditEvent.objects.filter(action="school.registration_submitted", school=school).exists())
     def test_platform_admin_can_approve_school_and_activate_members(self):
         self.client.post("/api/schools/register/", self.registration, format="json")
         school = School.objects.get(name="New Horizon School")
@@ -41,6 +43,7 @@ class SchoolOnboardingApiTests(TestCase):
         self.assertEqual(school.status, School.Status.APPROVED)
         self.assertEqual(school.approved_by_id, platform_admin.id)
         self.assertTrue(admin.is_active)
+        self.assertTrue(AuditEvent.objects.filter(action="school.approved", school=school, actor=platform_admin).exists())
     def test_non_platform_user_cannot_list_all_schools(self):
         user = User.objects.create_user(username="student", email="student@school.test", password="Strong-student-pass-123")
         self.client.force_authenticate(user)
