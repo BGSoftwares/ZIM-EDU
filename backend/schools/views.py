@@ -5,7 +5,7 @@ from django.utils import timezone
 from rest_framework import permissions, status
 from rest_framework.response import Response
 from rest_framework.views import APIView
-
+from rest_framework.throttling import ScopedRateThrottle
 from accounts.permissions import IsPlatformAdministrator, IsApprovedSchoolMember
 from .models import School
 from .serializers import SchoolRegistrationSerializer, SchoolSummarySerializer, SchoolMemberSerializer
@@ -14,20 +14,16 @@ User = get_user_model()
 
 class SchoolRegistrationView(APIView):
     permission_classes = [permissions.AllowAny]
+    throttle_classes = [ScopedRateThrottle]
     throttle_scope = "school_registration"
-
     def post(self, request):
         serializer = SchoolRegistrationSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
         school = serializer.save()
-        return Response({
-            "detail": "School registration submitted. A platform administrator must approve it before accounts can sign in.",
-            "school": SchoolSummarySerializer(school).data,
-        }, status=status.HTTP_201_CREATED)
+        return Response({"detail": "School registration submitted. A platform administrator must approve it before accounts can sign in.", "school": SchoolSummarySerializer(school).data}, status=status.HTTP_201_CREATED)
 
 class PlatformSchoolListView(APIView):
     permission_classes = [IsPlatformAdministrator]
-
     def get(self, request):
         schools = School.objects.annotate(member_count=Count("members")).order_by("-created_at")
         state = request.query_params.get("status")
@@ -37,7 +33,6 @@ class PlatformSchoolListView(APIView):
 
 class PlatformSchoolApprovalView(APIView):
     permission_classes = [IsPlatformAdministrator]
-
     @transaction.atomic
     def post(self, request, school_id):
         try:
@@ -54,21 +49,15 @@ class PlatformSchoolApprovalView(APIView):
             school.save(update_fields=["status", "approved_at", "approved_by", "updated_at"])
             school.members.update(is_active=True)
             message = "School approved. Its registered school administrator can now sign in."
-        elif decision == "suspend":
-            school.status = School.Status.SUSPENDED
-            school.save(update_fields=["status", "updated_at"])
-            school.members.update(is_active=False)
-            message = "School suspended. Member sign-in has been disabled."
         else:
             school.status = School.Status.SUSPENDED
             school.save(update_fields=["status", "updated_at"])
             school.members.update(is_active=False)
-            message = "School registration rejected."
+            message = "School suspended." if decision == "suspend" else "School registration rejected."
         return Response({"detail": message, "school": SchoolSummarySerializer(school).data})
 
 class SchoolMembersView(APIView):
     permission_classes = [IsApprovedSchoolMember]
-
     def get(self, request):
         if request.user.role not in (User.Role.SCHOOL_ADMIN, User.Role.SUPER_ADMIN) and not request.user.is_superuser:
             return Response({"detail": "Only school administrators can manage school members."}, status=status.HTTP_403_FORBIDDEN)
@@ -80,7 +69,6 @@ class SchoolMembersView(APIView):
         else:
             members = User.objects.filter(school=request.user.school)
         return Response(SchoolMemberSerializer(members.order_by("role", "last_name"), many=True).data)
-
     def post(self, request):
         if request.user.role != User.Role.SCHOOL_ADMIN:
             return Response({"detail": "Only a school administrator can add school members."}, status=status.HTTP_403_FORBIDDEN)
