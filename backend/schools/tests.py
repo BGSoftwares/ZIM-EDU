@@ -44,6 +44,17 @@ class SchoolOnboardingApiTests(TestCase):
         self.assertEqual(school.approved_by_id, platform_admin.id)
         self.assertTrue(admin.is_active)
         self.assertTrue(AuditEvent.objects.filter(action="school.approved", school=school, actor=platform_admin).exists())
+    def test_platform_admin_can_reject_school_registration(self):
+        self.client.post("/api/schools/register/", self.registration, format="json")
+        school = School.objects.get(name="New Horizon School")
+        platform_admin = User.objects.create_superuser(username="rootreject", email="rootreject@zimedu.test", password="Strong-admin-pass-123")
+        self.client.force_authenticate(platform_admin)
+        response = self.client.post(f"/api/schools/platform/{school.id}/decision/", {"decision": "reject"}, format="json")
+        self.assertEqual(response.status_code, 200)
+        school.refresh_from_db()
+        self.assertEqual(school.status, School.Status.REJECTED)
+        self.assertFalse(User.objects.get(username="horizonadmin").is_active)
+
     def test_non_platform_user_cannot_list_all_schools(self):
         user = User.objects.create_user(username="student", email="student@school.test", password="Strong-student-pass-123")
         self.client.force_authenticate(user)
