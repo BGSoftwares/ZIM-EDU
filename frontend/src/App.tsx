@@ -1,5 +1,6 @@
 import { useState } from "react";
 import AuthDialog from "./AuthDialog";
+import PlatformDashboard from "./PlatformDashboard";
 import { ArrowRight, BookOpen, BrainCircuit, ClipboardCheck, GraduationCap, Menu, PlayCircle, School, Sparkles, Users } from "lucide-react";
 
 const resources = [
@@ -15,6 +16,10 @@ const subjects = ["Mathematics", "English Language", "Combined Science", "Biolog
 
 function App() {
   const [authMode, setAuthMode] = useState<"login" | "register" | null>(null);
+  const [sessionVersion, setSessionVersion] = useState(0);
+  const storedUser = (() => { try { return JSON.parse(localStorage.getItem("zim_edu_user") || "null"); } catch { return null; } })();
+  const isPlatformAdmin = storedUser && (storedUser.role === "super_admin" || storedUser.is_superuser);
+  if (isPlatformAdmin) return <PlatformDashboard key={sessionVersion} user={storedUser} onLogout={async () => { const token = localStorage.getItem("zim_edu_token"); try { await fetch((import.meta.env.VITE_API_BASE_URL || "http://localhost:8000/api").replace(/\/$/, "") + "/auth/logout/", { method: "POST", headers: { Authorization: `Token ${token}` } }); } finally { localStorage.removeItem("zim_edu_token"); localStorage.removeItem("zim_edu_user"); setSessionVersion(v => v + 1); } }} />;
   return (
     <div className="site-shell">
       <header className="topbar">
@@ -58,7 +63,7 @@ function App() {
 
         <section className="cta-section" id="get-started"><span className="eyebrow light">YOUR NEXT CHAPTER STARTS HERE</span><h2>Ready to learn with <em>purpose?</em></h2><p>Join a learning experience designed to help Zimbabwean learners move forward.</p><button className="button button-light" type="button" onClick={() => setAuthMode("register")}>Register your school <ArrowRight size={17}/></button><small>School registrations are reviewed by the ZIM EDU platform team.</small></section>
       </main>
-      {authMode && <AuthDialog mode={authMode} onClose={() => setAuthMode(null)} onModeChange={setAuthMode}/>}
+      {authMode && <AuthDialog mode={authMode} onClose={() => { setAuthMode(null); setSessionVersion(v => v + 1); }} onModeChange={setAuthMode}/>}
 
       <footer id="about"><a className="brand footer-brand" href="#"><span className="brand-mark">Z</span><span>ZIM <b>EDU</b><small>DIGITAL LEARNING FOR ACADEMIC EXCELLENCE</small></span></a><p>Built to support better learning journeys across Zimbabwe.</p><span className="copyright">© {new Date().getFullYear()} ZIM EDU. Platform under development.</span></footer>
     </div>
