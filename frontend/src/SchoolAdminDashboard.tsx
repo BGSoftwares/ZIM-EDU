@@ -16,7 +16,6 @@ export default function SchoolAdminDashboard({ user, onLogout }: { user: SchoolU
   const [query, setQuery] = useState("");
   const [form, setForm] = useState<NewMember>(emptyForm);
   const [showForm, setShowForm] = useState(false);
-  const token = localStorage.getItem("zim_edu_token") || "";
 
   const loadMembers = useCallback(async () => {
     setLoading(true);
@@ -32,7 +31,7 @@ export default function SchoolAdminDashboard({ user, onLogout }: { user: SchoolU
     } finally {
       setLoading(false);
     }
-  }, [token]);
+  }, []);
 
   useEffect(() => { void loadMembers(); }, [loadMembers]);
 
@@ -53,15 +52,10 @@ export default function SchoolAdminDashboard({ user, onLogout }: { user: SchoolU
     event.preventDefault();
     setSaving(true); setError(""); setNotice("");
     try {
-      const response = await fetch(`${API}/schools/members/`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json", Authorization: `Token ${token}` },
-        body: JSON.stringify(form),
-      });
+      const response = await apiFetch("/schools/members/", { method: "POST", body: JSON.stringify(form) });
       const data: unknown = await response.json();
       if (!response.ok) {
-        const message = typeof data === "object" && data !== null && "detail" in data ? String(data.detail) : "Unable to create this account. Check the submitted fields.";
-        throw new Error(message);
+        throw new Error(await readApiError(response, "Unable to create this account. Check the submitted fields."));
       }
       setForm(emptyForm);
       setShowForm(false);
