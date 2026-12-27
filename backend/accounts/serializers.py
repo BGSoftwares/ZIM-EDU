@@ -11,6 +11,14 @@ class LoginSerializer(serializers.Serializer):
     def validate(self, attrs):
         identifier = attrs["identifier"].strip()
         user = User.objects.filter(email__iexact=identifier).first()
+        if user is None:
+            user = User.objects.filter(username__iexact=identifier).first()
+        if user and user.check_password(attrs["password"]):
+            if not user.is_active:
+                raise serializers.ValidationError({"detail": "This account is not active. If your school registration is pending, please wait for platform approval."})
+            if not user.is_superuser and user.role != User.Role.SUPER_ADMIN:
+                if not user.school or user.school.status != "approved":
+                    raise serializers.ValidationError({"detail": "Your school has not yet been approved."})
         username = user.username if user else identifier
         authenticated = authenticate(
             request=self.context.get("request"),
