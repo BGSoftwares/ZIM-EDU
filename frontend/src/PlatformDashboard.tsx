@@ -6,7 +6,6 @@ type School={id:string;name:string;registration_number?:string;contact_email?:st
 type User={username:string;first_name?:string;last_name?:string;role:string;role_label?:string;school?:string;must_change_password?:boolean};
 export default function PlatformDashboard({user,onLogout}:{user:User;onLogout:()=>void}){
  const [schools,setSchools]=useState<School[]>([]),[loading,setLoading]=useState(true),[error,setError]=useState(""),[filter,setFilter]=useState("all"),[query,setQuery]=useState(""),[busy,setBusy]=useState("");
- const token=localStorage.getItem("zim_edu_token")||"";
  async function load(){setLoading(true);setError("");try{const r=await apiFetch("/schools/platform/");const d=await r.json();if(!r.ok)throw new Error(await readApiError(r,"Unable to load schools."));setSchools(d);}catch(e){setError(e instanceof Error?e.message:"Unable to load schools.");}finally{setLoading(false);}}
  useEffect(()=>{load();},[]);
  const counts=useMemo(()=>({total:schools.length,pending:schools.filter(s=>s.status==="pending").length,approved:schools.filter(s=>s.status==="approved").length,suspended:schools.filter(s=>s.status==="suspended"||s.status==="rejected").length}),[schools]);
