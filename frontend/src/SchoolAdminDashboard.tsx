@@ -22,8 +22,8 @@ export default function SchoolAdminDashboard({ user, onLogout }: { user: SchoolU
     setError("");
     try {
       const response = await apiFetch("/schools/members/");
+      if (!response.ok) throw new Error(await readApiError(response, "Unable to load school members."));
       const data: unknown = await response.json();
-      if (!response.ok) throw new Error(await readApiError(response,"Unable to load school members."));
       if (!Array.isArray(data)) throw new Error("The server returned an unexpected member list.");
       setMembers(data as Member[]);
     } catch (err) {
@@ -53,7 +53,6 @@ export default function SchoolAdminDashboard({ user, onLogout }: { user: SchoolU
     setSaving(true); setError(""); setNotice("");
     try {
       const response = await apiFetch("/schools/members/", { method: "POST", body: JSON.stringify(form) });
-      const data: unknown = await response.json();
       if (!response.ok) {
         throw new Error(await readApiError(response, "Unable to create this account. Check the submitted fields."));
       }
