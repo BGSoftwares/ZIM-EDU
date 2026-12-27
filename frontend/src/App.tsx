@@ -1,6 +1,7 @@
 import { useState } from "react";
 import AuthDialog from "./AuthDialog";
 import PlatformDashboard from "./PlatformDashboard";
+import SchoolAdminDashboard from "./SchoolAdminDashboard";
 import { ArrowRight, BookOpen, BrainCircuit, ClipboardCheck, GraduationCap, Menu, PlayCircle, School, Sparkles, Users } from "lucide-react";
 
 const resources = [
@@ -19,7 +20,10 @@ function App() {
   const [sessionVersion, setSessionVersion] = useState(0);
   const storedUser = (() => { try { return JSON.parse(localStorage.getItem("zim_edu_user") || "null"); } catch { return null; } })();
   const isPlatformAdmin = storedUser && (storedUser.role === "super_admin" || storedUser.is_superuser);
-  if (isPlatformAdmin) return <PlatformDashboard key={sessionVersion} user={storedUser} onLogout={async () => { const token = localStorage.getItem("zim_edu_token"); try { await fetch((import.meta.env.VITE_API_BASE_URL || "http://localhost:8000/api").replace(/\/$/, "") + "/auth/logout/", { method: "POST", headers: { Authorization: `Token ${token}` } }); } finally { localStorage.removeItem("zim_edu_token"); localStorage.removeItem("zim_edu_user"); setSessionVersion(v => v + 1); } }} />;
+  const isSchoolAdmin = storedUser && storedUser.role === "school_admin";
+  const logout = async () => { const token = localStorage.getItem("zim_edu_token"); try { await fetch((import.meta.env.VITE_API_BASE_URL || "http://localhost:8000/api").replace(/\/$/, "") + "/auth/logout/", { method: "POST", headers: { Authorization: `Token ${token}` } }); } finally { localStorage.removeItem("zim_edu_token"); localStorage.removeItem("zim_edu_user"); setSessionVersion(v => v + 1); } };
+  if (isPlatformAdmin) return <PlatformDashboard key={sessionVersion} user={storedUser} onLogout={logout} />;
+  if (isSchoolAdmin) return <SchoolAdminDashboard key={sessionVersion} user={storedUser} onLogout={logout} />;
   return (
     <div className="site-shell">
       <header className="topbar">
