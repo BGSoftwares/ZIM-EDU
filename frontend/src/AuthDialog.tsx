@@ -1,17 +1,17 @@
-import { FormEvent, useState } from "react";
+import { FormEvent, useState } from "react";\nimport { apiFetch, readApiError } from "./api";
 import { ArrowRight, CheckCircle2, Eye, EyeOff, LockKeyhole, School, X } from "lucide-react";
 
 type Mode = "login" | "register";
 type Props = { mode: Mode; onClose: () => void; onModeChange: (mode: Mode) => void };
 const API_BASE = (import.meta.env.VITE_API_BASE_URL || "http://localhost:8000/api").replace(/\/$/, "");
 
-export default function AuthDialog({ mode, onClose, onModeChange }: Props) {
+export default function AuthDialog({ mode, onClose, onModeChange, onAuthenticated }: Props) {
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [forcePasswordChange, setForcePasswordChange] = useState(false);
-  const [currentToken, setCurrentToken] = useState("");
+  const [pendingUser, setPendingUser] = useState<AuthUser | null>(null);
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -90,7 +90,7 @@ export default function AuthDialog({ mode, onClose, onModeChange }: Props) {
             <CheckCircle2 size={38}/>
             <h2 id="auth-title">{mode === "login" ? "You're signed in" : "Registration received"}</h2>
             <p>{message}</p>
-            <button className="button auth-submit" onClick={onClose}>Continue <ArrowRight size={16}/></button>
+            <button className="button auth-submit" onClick={() => { if (pendingUser) onAuthenticated(pendingUser); onClose(); }}>Continue <ArrowRight size={16}/></button>
           </div>
         ) : (
           <>
