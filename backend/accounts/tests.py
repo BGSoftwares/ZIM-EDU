@@ -1,6 +1,7 @@
 from django.contrib.auth import get_user_model
 from django.test import TestCase
 from rest_framework.authtoken.models import Token
+from .models import AuditEvent
 from rest_framework.test import APIClient
 from schools.models import School
 User = get_user_model()
@@ -40,6 +41,13 @@ class AuthenticationApiTests(TestCase):
         response = self.client.post("/api/auth/logout/")
         self.assertEqual(response.status_code, 204)
         self.assertFalse(Token.objects.filter(user=self.user).exists())
+    def test_forced_password_change_blocks_school_api(self):
+        self.user.must_change_password = True
+        self.user.save(update_fields=["must_change_password"])
+        self.client.force_authenticate(self.user)
+        response = self.client.get("/api/schools/members/")
+        self.assertEqual(response.status_code, 403)
+
     def test_change_password_rotates_token(self):
         token = Token.objects.create(user=self.user)
         self.client.credentials(HTTP_AUTHORIZATION=f"Token {token.key}")
