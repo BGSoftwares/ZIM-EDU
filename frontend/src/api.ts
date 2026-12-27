@@ -32,7 +32,7 @@ export async function apiFetch(path: string, options: RequestInit = {}): Promise
 
 export async function readApiError(response: Response, fallback: string): Promise<string> {
   try {
-    const data: unknown = await response.json();
+    const data: unknown = await response.clone().json();
     if (typeof data === "object" && data !== null) {
       const record = data as Record<string, unknown>;
       if (typeof record.detail === "string") return record.detail;
