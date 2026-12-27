@@ -4,14 +4,19 @@
 - [x] Repository documentation and development principles.
 - [x] Django API scaffold and health endpoint.
 - [x] React/TypeScript responsive landing page.
-- [ ] CI checks and automated build verification.
+- [x] CI checks for backend and frontend.
 
 ## Milestone 1 — Identity and tenancy
-- [ ] Custom user model and role model.
-- [ ] School/institution model and approval lifecycle.
-- [ ] Tenant-scoped querysets and object-level permissions.
-- [ ] Secure authentication, password reset and account verification.
-- [ ] Audit events for privileged actions.
+- [x] Custom user model and role model.
+- [x] School registration with pending approval lifecycle.
+- [x] Platform administrator school approval, suspension and rejection.
+- [x] Token login, logout, current-user profile and password change.
+- [x] School-scoped member creation and listing.
+- [x] Initial school membership isolation tests.
+- [x] Audit events for school lifecycle and member creation.
+- [ ] Password reset and email verification.
+- [ ] MFA for privileged users.
+- [ ] Complete object-level tenant policy for future academic, content, finance and reporting models.
 
 ## Milestone 2 — Academic configuration
 - [ ] Curriculum, education level, grade/form and academic year.
