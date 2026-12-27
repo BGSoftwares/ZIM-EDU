@@ -34,7 +34,7 @@ class AuthenticationApiTests(TestCase):
         self.client.force_authenticate(self.user)
         response = self.client.get("/api/auth/me/")
         self.assertEqual(response.status_code, 200)
-        self.assertEqual(response.data["school"], str(self.school.pk))
+        self.assertEqual(str(response.data["school"]), str(self.school.pk))
     def test_logout_revokes_token(self):
         token = Token.objects.create(user=self.user)
         self.client.credentials(HTTP_AUTHORIZATION=f"Token {token.key}")
