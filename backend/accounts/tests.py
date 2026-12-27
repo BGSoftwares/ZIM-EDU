@@ -11,6 +11,10 @@ class UserRoleTests(TestCase):
         user = User.objects.create_user(username="learner01", email="learner@example.test", password="Strong-test-pass-123")
         self.assertEqual(user.role, User.Role.STUDENT)
         self.assertTrue(user.check_password("Strong-test-pass-123"))
+    def test_superuser_receives_platform_administrator_role(self):
+        user = User.objects.create_superuser(username="platformroot", email="platformroot@example.test", password="Strong-platform-pass-123")
+        self.assertEqual(user.role, User.Role.SUPER_ADMIN)
+
     def test_email_is_unique(self):
         User.objects.create_user(username="learner01", email="learner@example.test", password="Strong-test-pass-123")
         with self.assertRaises(Exception):
