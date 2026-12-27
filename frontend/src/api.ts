@@ -21,18 +21,12 @@ export async function apiFetch(path: string, options: RequestInit = {}): Promise
     if (!csrfToken) await refreshCsrfToken();
     headers.set("X-CSRFToken", csrfToken);
   }
-  let response = await fetch(`${API_BASE}${path}`, { ...options, method, headers, credentials: "include" });
-  if (response.status === 403 && !["GET", "HEAD", "OPTIONS", "TRACE"].includes(method)) {
-    await refreshCsrfToken();
-    headers.set("X-CSRFToken", csrfToken);
-    response = await fetch(`${API_BASE}${path}`, { ...options, method, headers, credentials: "include" });
-  }
-  return response;
+  return fetch(`${API_BASE}${path}`, { ...options, method, headers, credentials: "include" });
 }
 
 export async function readApiError(response: Response, fallback: string): Promise<string> {
   try {
-    const data: unknown = await response.clone().json();
+    const data: unknown = await response.json();
     if (typeof data === "object" && data !== null) {
       const record = data as Record<string, unknown>;
       if (typeof record.detail === "string") return record.detail;
