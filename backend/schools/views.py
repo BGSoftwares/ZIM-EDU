@@ -7,6 +7,7 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 from rest_framework.throttling import ScopedRateThrottle
 from accounts.permissions import IsPlatformAdministrator, IsApprovedSchoolMember
+from accounts.audit import record_audit_event
 from .models import School
 from .serializers import SchoolRegistrationSerializer, SchoolSummarySerializer, SchoolMemberSerializer
 
@@ -20,6 +21,7 @@ class SchoolRegistrationView(APIView):
         serializer = SchoolRegistrationSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
         school = serializer.save()
+        record_audit_event(action="school.registration_submitted", school=school, target=school, metadata={"status": school.status}, request=request)
         return Response({"detail": "School registration submitted. A platform administrator must approve it before accounts can sign in.", "school": SchoolSummarySerializer(school).data}, status=status.HTTP_201_CREATED)
 
 class PlatformSchoolListView(APIView):
@@ -48,11 +50,13 @@ class PlatformSchoolApprovalView(APIView):
             school.approved_by = request.user
             school.save(update_fields=["status", "approved_at", "approved_by", "updated_at"])
             school.members.update(is_active=True)
+            record_audit_event(action="school.approved", actor=request.user, school=school, target=school, request=request)
             message = "School approved. Its registered school administrator can now sign in."
         else:
             school.status = School.Status.SUSPENDED
             school.save(update_fields=["status", "updated_at"])
             school.members.update(is_active=False)
+            record_audit_event(action=f"school.{decision}ed" if decision == "suspend" else "school.rejected", actor=request.user, school=school, target=school, request=request)
             message = "School suspended." if decision == "suspend" else "School registration rejected."
         return Response({"detail": message, "school": SchoolSummarySerializer(school).data})
 
@@ -77,4 +81,5 @@ class SchoolMembersView(APIView):
         serializer = SchoolMemberSerializer(data=request.data, context={"request": request})
         serializer.is_valid(raise_exception=True)
         member = serializer.save()
+        record_audit_event(action="school.member_created", actor=request.user, school=request.user.school, target=member, metadata={"role": member.role}, request=request)
         return Response(SchoolMemberSerializer(member).data, status=status.HTTP_201_CREATED)
