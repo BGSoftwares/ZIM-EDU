@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";\nimport { apiFetch } from "./api";
 import AuthDialog from "./AuthDialog";
 import PlatformDashboard from "./PlatformDashboard";
 import SchoolAdminDashboard from "./SchoolAdminDashboard";
@@ -22,7 +22,7 @@ function App() {
   const isPlatformAdmin = storedUser && (storedUser.role === "super_admin" || storedUser.is_superuser);
   const isSchoolAdmin = storedUser && storedUser.role === "school_admin";
   const logout = async () => { const token = localStorage.getItem("zim_edu_token"); try { await fetch((import.meta.env.VITE_API_BASE_URL || "http://localhost:8000/api").replace(/\/$/, "") + "/auth/logout/", { method: "POST", headers: { Authorization: `Token ${token}` } }); } finally { localStorage.removeItem("zim_edu_token"); localStorage.removeItem("zim_edu_user"); setSessionVersion(v => v + 1); } };
-  if (isPlatformAdmin) return <PlatformDashboard key={sessionVersion} user={storedUser} onLogout={logout} />;
+  if (sessionLoading) return <div className="site-shell" aria-live="polite">Loading your secure ZIM EDU session…</div>;\n  if (isPlatformAdmin) return <PlatformDashboard key={sessionVersion} user={storedUser} onLogout={logout} />;
   if (isSchoolAdmin) return <SchoolAdminDashboard key={sessionVersion} user={storedUser} onLogout={logout} />;
   return (
     <div className="site-shell">
@@ -67,7 +67,7 @@ function App() {
 
         <section className="cta-section" id="get-started"><span className="eyebrow light">YOUR NEXT CHAPTER STARTS HERE</span><h2>Ready to learn with <em>purpose?</em></h2><p>Join a learning experience designed to help Zimbabwean learners move forward.</p><button className="button button-light" type="button" onClick={() => setAuthMode("register")}>Register your school <ArrowRight size={17}/></button><small>School registrations are reviewed by the ZIM EDU platform team.</small></section>
       </main>
-      {authMode && <AuthDialog mode={authMode} onClose={() => { setAuthMode(null); setSessionVersion(v => v + 1); }} onModeChange={setAuthMode}/>}
+      {authMode && <AuthDialog mode={authMode} onClose={() => setAuthMode(null)} onModeChange={setAuthMode} onAuthenticated={setStoredUser}/>}
 
       <footer id="about"><a className="brand footer-brand" href="#"><span className="brand-mark">Z</span><span>ZIM <b>EDU</b><small>DIGITAL LEARNING FOR ACADEMIC EXCELLENCE</small></span></a><p>Built to support better learning journeys across Zimbabwe.</p><span className="copyright">© {new Date().getFullYear()} ZIM EDU. Platform under development.</span></footer>
     </div>
