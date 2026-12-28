@@ -95,14 +95,19 @@ class LearnerProgressionView(APIView):
                     if effective_on < target.academic_year.start_date or effective_on > target.academic_year.end_date:
                         return Response({"detail": "Repeat-year effective date must fall within the target academic year."}, status=400)
 
+                if LearnerProgressionDecision.objects.filter(
+                    school_id=user.school_id,
+                    source_enrollment__class_group=source,
+                    source_enrollment__student_id__in=learner_ids,
+                ).exists():
+                    return Response({"detail": "A progression decision already exists for at least one selected learner."}, status=409)
+
                 current = list(Enrollment.objects.select_for_update().filter(
                     school_id=user.school_id, class_group=source, student_id__in=learner_ids,
                     status=Enrollment.Status.ACTIVE, student__role="student", student__school_id=user.school_id,
                 ).select_related("student"))
                 if len(current) != len(learner_ids):
                     return Response({"detail": "Every selected learner must have an active enrolment in the source class at this school."}, status=400)
-                if LearnerProgressionDecision.objects.filter(source_enrollment__in=[item.id for item in current]).exists():
-                    return Response({"detail": "A progression decision already exists for at least one selected learner."}, status=409)
                 if target and Enrollment.objects.filter(
                     school_id=user.school_id, class_group=target, student_id__in=learner_ids
                 ).exists():
