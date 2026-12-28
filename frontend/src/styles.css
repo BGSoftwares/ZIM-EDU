@@ -126,3 +126,46 @@
 .resource-catalog-toolbar .admin-search input{width:100%;min-width:0}
 .resource-actions button:disabled{opacity:.45;cursor:wait}
 @media(max-width:760px){.resource-filter-controls{width:100%;flex-wrap:wrap}.resource-filter-controls .admin-search{flex:1 1 100%;min-width:0}.resource-filter-controls select{flex:1;min-width:0}.resource-toolbar{align-items:flex-start;flex-direction:column}.resource-catalog-toolbar{align-items:stretch;flex-direction:column}.resource-upload-form{grid-template-columns:1fr}}
+
+
+/* Assessments and examinations */
+.assessment-workspace{margin-top:20px;padding-bottom:20px}
+.assessment-form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:18px 0;padding:17px;border:1px solid #eee8eb;border-radius:8px;background:#fcfafb}
+.assessment-form h3{grid-column:1/-1;font:800 14px Manrope;margin:0 0 3px;color:#352b33}
+.assessment-form label{display:grid;gap:6px;font-size:10px;font-weight:700;color:#5c5159;min-width:0}
+.assessment-form input,.assessment-form select,.assessment-form textarea,.assessment-mark-row input{width:100%;min-width:0;border:1px solid #e7dfe3;border-radius:6px;background:#fff;padding:10px;color:#382f35;font:12px 'DM Sans',sans-serif}
+.assessment-form textarea{min-height:76px;resize:vertical}
+.assessment-wide{grid-column:1/-1}
+.assessment-form .button{justify-self:start;border:0;cursor:pointer}
+.assessment-question-picker{display:grid;gap:6px;max-height:220px;overflow:auto;margin-top:8px}
+.assessment-question-picker label{display:flex;align-items:flex-start;gap:8px;padding:9px;border:1px solid #eee8eb;border-radius:6px;background:#fff;font-weight:500;line-height:1.5}
+.assessment-question-picker input{width:auto;margin-top:2px}
+.assessment-question-picker small{margin-left:auto;color:#8b8188;white-space:nowrap}
+.assessment-card-list{display:grid;gap:9px;margin-top:17px}
+.assessment-card{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px;border:1px solid #eee8eb;border-radius:8px;background:#fff}
+.assessment-card>div:first-child{display:grid;gap:4px;min-width:0}
+.assessment-card b{font-size:12px;color:#342b32}
+.assessment-card span,.assessment-card small{font-size:10px;color:#817782}
+.assessment-card-actions{display:flex;gap:7px;flex-wrap:wrap}
+.assessment-card button,.assessment-attempt-row{border:1px solid #e7dce1;border-radius:6px;background:#fff;color:var(--wine);padding:8px 10px;font-size:10px;font-weight:700;cursor:pointer}
+.assessment-card button:disabled{opacity:.5;cursor:wait}
+.assessment-marking{margin-top:18px;padding:16px;border:1px solid #eee8eb;border-radius:8px;background:#fcfafb}
+.assessment-marking h3{font:800 15px Manrope;margin:0}
+.assessment-attempt-row{display:block;width:100%;text-align:left;margin-top:7px;color:#574a53}
+.assessment-mark-row,.assessment-question{display:grid;gap:8px;padding:13px 0;border-bottom:1px solid #eee8eb}
+.assessment-mark-row b,.assessment-question b{font-size:12px;line-height:1.6}
+.assessment-mark-row p{font-size:11px;color:#675c64;white-space:pre-wrap;margin:0}
+.assessment-mark-row small,.assessment-question small{font-size:9px;color:#8b8188}
+.assessment-mark-row label{display:grid;grid-template-columns:130px minmax(100px,180px);align-items:center;gap:10px;font-size:10px;font-weight:700}
+.assessment-taking{margin-top:18px}
+.assessment-taking h3{font:800 18px Manrope;margin:0 0 7px}
+.assessment-taking>p{font-size:11px;color:#817782}
+.assessment-question label{display:flex;align-items:center;gap:8px;padding:8px;border-radius:6px;background:#faf7f8;font-size:11px;color:#554952}
+.assessment-question label input{accent-color:var(--wine)}
+.assessment-question textarea{min-height:90px;border:1px solid #e7dfe3;border-radius:6px;padding:10px;font:12px 'DM Sans',sans-serif;resize:vertical}
+.assessment-taking>.button,.assessment-marking>.button{margin-top:16px;border:0;cursor:pointer}
+.assessment-result-list{display:grid;gap:8px;margin-top:16px}
+.assessment-result-list article{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:13px;border:1px solid #eee8eb;border-radius:8px}
+.assessment-result-list article div{display:grid;gap:4px}
+.assessment-result-list b{font-size:11px}.assessment-result-list span{font-size:10px;color:#817782}.assessment-result-list strong{font:800 14px Manrope;color:var(--wine);white-space:nowrap}
+@media(max-width:650px){.assessment-form{grid-template-columns:1fr}.assessment-form h3,.assessment-wide{grid-column:1}.assessment-card{align-items:flex-start;flex-direction:column}.assessment-card-actions{width:100%}.assessment-card-actions button{flex:1}.assessment-question-picker small{margin-left:0}.assessment-result-list article{align-items:flex-start;flex-direction:column}}
