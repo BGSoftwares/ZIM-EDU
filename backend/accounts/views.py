@@ -1,10 +1,14 @@
 import hashlib
 import hmac
+import secrets
+from datetime import timedelta
 
 from django.conf import settings
 from django.contrib.auth import login, logout, update_session_auth_hash, get_user_model
 from django.core import signing
 from django.core.exceptions import ValidationError
+from django.db import transaction
+from django.utils import timezone
 from django.utils.decorators import method_decorator
 from django.views.decorators.csrf import csrf_protect
 from rest_framework import permissions, status
@@ -20,6 +24,7 @@ from .email_verification import (
 )
 from .throttles import LoginRateThrottle, PasswordResetRateThrottle, MfaChallengeRateThrottle, MfaRateThrottle
 from .mfa import decrypt_totp_secret, encrypt_totp_secret, generate_recovery_codes, verify_recovery_code, verify_totp
+from .models import MfaLoginChallenge
 import pyotp
 
 User = get_user_model()
@@ -39,11 +44,19 @@ class LoginView(APIView):
             password_fingerprint = hmac.new(
                 settings.SECRET_KEY.encode("utf-8"), user.password.encode("utf-8"), hashlib.sha256
             ).hexdigest()
+            logout(request)
+            challenge_record = MfaLoginChallenge.objects.create(
+                user=user,
+                token_hash=hashlib.sha256(secrets.token_bytes(32)).hexdigest(),
+                expires_at=timezone.now() + timedelta(minutes=5),
+            )
             challenge = signing.dumps(
-                {"user_id": user.pk, "password_fingerprint": password_fingerprint},
+                {"user_id": user.pk, "password_fingerprint": password_fingerprint, "challenge_id": challenge_record.pk},
                 salt="zimedu.accounts.mfa-login",
                 compress=True,
             )
+            challenge_record.token_hash = hashlib.sha256(challenge.encode("utf-8")).hexdigest()
+            challenge_record.save(update_fields=["token_hash"])
             return Response({"mfa_required": True, "challenge_token": challenge})
         login(request, user)
         request.session.cycle_key()
@@ -80,8 +93,21 @@ class MfaChallengeView(APIView):
             if not user.school or user.school.status != "approved":
                 return Response({"detail": "This account or school is not active."}, status=status.HTTP_400_BAD_REQUEST)
 
-        if not verify_totp(user, code) and not verify_recovery_code(user, code):
-            return Response({"detail": "The authenticator code or recovery code is incorrect."}, status=status.HTTP_400_BAD_REQUEST)
+        try:
+            with transaction.atomic():
+                challenge_record = MfaLoginChallenge.objects.select_for_update().get(
+                    pk=payload.get("challenge_id"),
+                    user=user,
+                    token_hash=hashlib.sha256(challenge_token.encode("utf-8")).hexdigest(),
+                    consumed_at__isnull=True,
+                    expires_at__gt=timezone.now(),
+                )
+                if not verify_totp(user, code) and not verify_recovery_code(user, code):
+                    return Response({"detail": "The authenticator code or recovery code is incorrect."}, status=status.HTTP_400_BAD_REQUEST)
+                challenge_record.consumed_at = timezone.now()
+                challenge_record.save(update_fields=["consumed_at"])
+        except MfaLoginChallenge.DoesNotExist:
+            return Response({"detail": "The MFA challenge is invalid or expired."}, status=status.HTTP_400_BAD_REQUEST)
 
         login(request, user)
         request.session.cycle_key()
