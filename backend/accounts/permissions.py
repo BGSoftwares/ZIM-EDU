@@ -1,10 +1,10 @@
-from rest_framework.permissions import BasePermission
+from django.conf import settings\nfrom rest_framework.permissions import BasePermission
 
 class IsAuthenticatedAndPasswordChanged(BasePermission):
     message = "You must change your temporary password before accessing this resource."
     def has_permission(self, request, view):
         user = request.user
-        return bool(user and user.is_authenticated and user.is_active and not getattr(user, "must_change_password", False))
+        return bool(\n            user and user.is_authenticated and user.is_active\n            and not getattr(user, "must_change_password", False)\n            and not (getattr(settings, "ZIMEDU_REQUIRE_PLATFORM_ADMIN_MFA", False)\n                     and (getattr(user, "is_superuser", False) or getattr(user, "role", None) == "super_admin")\n                     and not getattr(user, "mfa_enabled", False))\n        )
 
 class IsPlatformAdministrator(BasePermission):
     message = "Platform administrator access is required."
