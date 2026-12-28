@@ -65,3 +65,12 @@
 .teacher-assignment-count strong{font:800 19px Manrope;color:var(--wine)}
 .teacher-assignment-count small{font-size:8px;color:#8b828a}
 @media(max-width:760px){.teacher-assignment-grid{grid-template-columns:1fr;padding:14px 0}}
+
+
+/* Student and parent portal details */
+.student-subject-list{display:grid;gap:7px;margin-top:12px}
+.student-subject-list>span{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;padding:8px 10px;border-radius:6px;background:#faf7f8;font-size:10px;color:#4d4149}
+.student-subject-list small{font-size:9px;color:#8b8188;text-align:right}
+.student-subject-list b{font-size:10px;color:#5d4b55}
+.parent-child-card{align-items:flex-start}
+@media(max-width:480px){.student-subject-list>span{display:grid;gap:4px}.student-subject-list small{text-align:left}}
