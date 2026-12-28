@@ -88,3 +88,35 @@ class GradingScaleAdmin(admin.ModelAdmin):
     list_filter = ("school", "is_default")
     search_fields = ("name", "school__name")
     inlines = [GradingBandInline]
+
+from .fee_models import FeeSchedule, FeeScheduleItem, LearnerFeeInvoice, LearnerFeeInvoiceItem, LearnerFeePayment
+
+
+class FeeScheduleItemInline(admin.TabularInline):
+    model = FeeScheduleItem
+    extra = 0
+
+
+@admin.register(FeeSchedule)
+class FeeScheduleAdmin(admin.ModelAdmin):
+    list_display = ("name", "school", "class_group", "term", "currency", "is_active")
+    list_filter = ("school", "term", "is_active", "currency")
+    search_fields = ("name", "class_group__name", "school__name")
+    inlines = [FeeScheduleItemInline]
+    readonly_fields = ("created_at",)
+
+
+@admin.register(LearnerFeeInvoice)
+class LearnerFeeInvoiceAdmin(admin.ModelAdmin):
+    list_display = ("number", "school", "student", "class_group", "term", "total", "currency", "status")
+    list_filter = ("school", "status", "term", "currency")
+    search_fields = ("number", "student__username", "student__last_name")
+    readonly_fields = tuple(field.name for field in LearnerFeeInvoice._meta.fields)
+
+
+@admin.register(LearnerFeePayment)
+class LearnerFeePaymentAdmin(admin.ModelAdmin):
+    list_display = ("invoice", "provider", "provider_reference", "amount", "currency", "status", "reviewed_by")
+    list_filter = ("status", "provider", "currency", "invoice__school")
+    search_fields = ("provider_reference", "invoice__number", "invoice__student__username")
+    readonly_fields = tuple(field.name for field in LearnerFeePayment._meta.fields)
