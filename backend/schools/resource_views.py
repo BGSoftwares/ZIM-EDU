@@ -13,6 +13,7 @@ from rest_framework.views import APIView
 from accounts.models import AuditEvent
 from accounts.permissions import IsApprovedSchoolMember
 from .models import LearningResource
+from .entitlements import entitlement_error
 from .academic_models import (
     AcademicYear, ClassGroup, Enrollment, Grade, ParentStudentLink,
     Subject, TeacherAllocation,
@@ -161,6 +162,10 @@ class LearningResourceListCreateView(APIView):
                 {"detail": "Only a school administrator or content manager can upload resources."},
                 status=status.HTTP_403_FORBIDDEN,
             )
+
+        blocked = entitlement_error(user.school_id, "resources")
+        if blocked:
+            return blocked
 
         uploaded = request.FILES.get("file")
         if not uploaded:
