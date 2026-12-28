@@ -5,7 +5,9 @@ import secrets
 import pyotp
 from cryptography.hazmat.primitives.ciphers.aead import AESGCM
 from django.conf import settings
+from django.contrib.auth import get_user_model
 from django.contrib.auth.hashers import check_password, make_password
+from django.db import transaction
 
 
 def _cipher():
@@ -34,13 +36,17 @@ def generate_recovery_codes(count=10):
 def verify_recovery_code(user, candidate):
     if not isinstance(candidate, str) or not candidate:
         return False
-    hashes = list(user.mfa_recovery_codes or [])
-    for index, encoded in enumerate(hashes):
-        if check_password(candidate.strip().upper(), encoded):
-            hashes.pop(index)
-            user.mfa_recovery_codes = hashes
-            user.save(update_fields=["mfa_recovery_codes"])
-            return True
+    User = get_user_model()
+    with transaction.atomic():
+        locked_user = User.objects.select_for_update().get(pk=user.pk)
+        hashes = list(locked_user.mfa_recovery_codes or [])
+        for index, encoded in enumerate(hashes):
+            if check_password(candidate.strip().upper(), encoded):
+                hashes.pop(index)
+                locked_user.mfa_recovery_codes = hashes
+                locked_user.save(update_fields=["mfa_recovery_codes"])
+                user.mfa_recovery_codes = hashes
+                return True
     return False
 
 
