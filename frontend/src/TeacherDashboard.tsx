@@ -1,7 +1,9 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { BookOpen, CalendarDays, GraduationCap, LogOut, RefreshCw, ShieldCheck, Users } from "lucide-react";
 import { apiFetch, readApiError } from "./api";
-import ResourceCatalog from "./ResourceCatalog";\nimport AssessmentManager from "./AssessmentManager";\nimport AssessmentMarkingQueue from "./AssessmentMarkingQueue";
+import ResourceCatalog from "./ResourceCatalog";
+import AssessmentManager from "./AssessmentManager";
+import AssessmentMarkingQueue from "./AssessmentMarkingQueue";
 
 type TeacherUser = { username: string; first_name?: string; last_name?: string; school_name?: string };
 type Assignment = {
@@ -78,7 +80,9 @@ export default function TeacherDashboard({ user, onLogout }: { user: TeacherUser
           </article>)}
         </div>
       </section>
-      <AssessmentManager role="teacher" />\n      <AssessmentMarkingQueue />\n      <ResourceCatalog />
+      <AssessmentManager role="teacher" />
+      <AssessmentMarkingQueue />
+      <ResourceCatalog />
       <footer className="admin-footer">ZIM EDU Teaching Workspace <span>Only your school's assigned teaching data is displayed.</span></footer>
     </main>
   </div>;
