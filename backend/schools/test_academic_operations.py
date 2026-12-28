@@ -105,7 +105,7 @@ class AcademicOperationsApiTests(TestCase):
     def test_foreign_school_teacher_cannot_view_or_mark_school_register(self):
         self.client.force_authenticate(self.other_teacher)
         self.assertEqual(self.client.get("/api/schools/academic/attendance/").status_code, 200)
-        self.assertEqual(self.client.post("/api/schools/academic/attendance/", self.attendance_payload(), format="json").status_code, 404)
+        self.assertEqual(self.client.post("/api/schools/academic/attendance/", self.attendance_payload(), format="json").status_code, 400)
 
     def test_duplicate_attendance_submission_updates_existing_register(self):
         first = self.client.post("/api/schools/academic/attendance/", self.attendance_payload(), format="json")
@@ -118,3 +118,19 @@ class AcademicOperationsApiTests(TestCase):
         self.assertEqual(second.status_code, 200)
         self.assertEqual(AttendanceSession.objects.count(), 1)
         self.assertEqual(AttendanceRecord.objects.get(session_id=first.data["session_id"], enrollment=self.enrol1).status, "late")
+
+    def test_teacher_can_load_roster_only_for_allocated_class(self):
+        self.client.force_authenticate(self.teacher)
+        response = self.client.get(f"/api/schools/academic/attendance/?class_group={self.group.id}&roster=1")
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual({item["student_id"] for item in response.data["roster"]}, {self.student1.id, self.student2.id})
+
+    def test_parent_sees_only_attendance_for_linked_child(self):
+        parent = User.objects.create_user(username="operationsparent", email="parent@operations.test", password="Strong-pass-12345", role=User.Role.PARENT, school=self.school)
+        ParentStudentLink.objects.create(school=self.school, parent=parent, student=self.student1, relationship="Parent")
+        self.client.post("/api/schools/academic/attendance/", self.attendance_payload(), format="json")
+        self.client.force_authenticate(parent)
+        response = self.client.get("/api/schools/academic/attendance/")
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(len(response.data["sessions"]), 1)
+        self.assertEqual([row["student_id"] for row in response.data["sessions"][0]["records"]], [self.student1.id])
