@@ -563,15 +563,15 @@ class AssessmentEngineApiTests(TestCase):
         response_row = AssessmentResponse.objects.get(attempt_id=started.data["attempt_id"])
         self.client.force_authenticate(self.teacher)
         marked = self.client.post(f"/api/schools/assessments/attempts/{started.data['attempt_id']}/mark/", {
-            "responses": [{"response_id": response_row.id, "awarded_marks": "8", "feedback": "Good explanation."}],
+            "responses": [{"response_id": response_row.id, "awarded_marks": "2", "feedback": "Good explanation."}],
         }, format="json")
         self.assertEqual(marked.status_code, 200)
-        self.assertEqual(marked.data["score"], "8.00")
+        self.assertEqual(marked.data["score"], "2.00")
         self.client.force_authenticate(self.parent)
         results = self.client.get("/api/schools/assessments/results/")
         self.assertEqual(results.status_code, 200)
         self.assertEqual(len(results.data), 1)
-        self.assertEqual(results.data[0]["score"], "8.00")
+        self.assertEqual(results.data[0]["score"], "2.00")
 
     def test_unlinked_parent_cannot_view_student_results(self):
         self.client.force_authenticate(self.parent)
