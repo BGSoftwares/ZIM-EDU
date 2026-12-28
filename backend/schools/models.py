@@ -37,3 +37,5 @@ class School(models.Model):
 
 # Keep academic models in this app's model registry for migrations and admin discovery.
 from .academic_models import (AcademicYear, Term, Curriculum, EducationLevel, Grade, Subject, Topic, LearningObjective, ClassGroup, Enrollment, TeacherAllocation, ParentStudentLink)  # noqa: E402,F401
+
+from .resource_models import LearningResource  # noqa: E402,F401
