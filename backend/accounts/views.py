@@ -1,3 +1,6 @@
+import hashlib
+import hmac
+
 from django.conf import settings
 from django.contrib.auth import login, logout, update_session_auth_hash, get_user_model
 from django.core import signing
@@ -33,8 +36,11 @@ class LoginView(APIView):
         serializer.is_valid(raise_exception=True)
         user = serializer.validated_data["user"]
         if user.mfa_enabled:
+            password_fingerprint = hmac.new(
+                settings.SECRET_KEY.encode("utf-8"), user.password.encode("utf-8"), hashlib.sha256
+            ).hexdigest()
             challenge = signing.dumps(
-                {"user_id": user.pk, "password_hash": user.password},
+                {"user_id": user.pk, "password_fingerprint": password_fingerprint},
                 salt="zimedu.accounts.mfa-login",
                 compress=True,
             )
@@ -59,10 +65,15 @@ class MfaChallengeView(APIView):
             return Response({"detail": "The MFA challenge is invalid or expired."}, status=status.HTTP_400_BAD_REQUEST)
         try:
             payload = signing.loads(challenge_token, salt="zimedu.accounts.mfa-login", max_age=300)
-            user = User.objects.get(pk=payload.get("user_id"), password=payload.get("password_hash"))
+            user = User.objects.get(pk=payload.get("user_id"))
         except (signing.BadSignature, signing.SignatureExpired, TypeError, ValueError, OverflowError, User.DoesNotExist, AttributeError):
             return Response({"detail": "The MFA challenge is invalid or expired."}, status=status.HTTP_400_BAD_REQUEST)
 
+        expected_fingerprint = hmac.new(
+            settings.SECRET_KEY.encode("utf-8"), user.password.encode("utf-8"), hashlib.sha256
+        ).hexdigest()
+        if not hmac.compare_digest(payload.get("password_fingerprint", ""), expected_fingerprint):
+            return Response({"detail": "The MFA challenge is invalid or expired."}, status=status.HTTP_400_BAD_REQUEST)
         if not user.is_active or not user.email_verified or not user.mfa_enabled:
             return Response({"detail": "The MFA challenge is invalid or expired."}, status=status.HTTP_400_BAD_REQUEST)
         if not (user.is_superuser or user.role == User.Role.SUPER_ADMIN):
