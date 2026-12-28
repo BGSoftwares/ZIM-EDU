@@ -112,7 +112,7 @@ class LearningResourceListCreateView(APIView):
             return Response({"title": "A title is required."}, status=status.HTTP_400_BAD_REQUEST)
         if category not in LearningResource.Category.values:
             return Response({"category": "Choose a valid resource category."}, status=status.HTTP_400_BAD_REQUEST)
-        links = {"subject": "Subject", "grade": "Grade", "class_group": "ClassGroup", "academic_year": "AcademicYear"}
+        links = {"subject": Subject, "grade": Grade, "class_group": ClassGroup, "academic_year": AcademicYear}
         related = {}
         for field, model in links.items():
             raw = request.data.get(field)
