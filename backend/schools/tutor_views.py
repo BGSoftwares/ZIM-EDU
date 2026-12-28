@@ -33,15 +33,17 @@ def _conversation_payload(conversation):
 
 
 def _message_payload(message, user):
+    from .resource_models import LearningResource
     from .resource_views import visible_resources
+
     sources = []
-    allowed = visible_resources(
+    resource_ids = message.source_links.filter(
+        chunk__school_id=user.school_id
+    ).values_list("chunk__resource_id", flat=True)
+    allowed_ids = set(visible_resources(
         user,
-        message.source_links.select_related(
-            "chunk", "chunk__resource", "chunk__resource__subject"
-        ).filter(chunk__school_id=user.school_id).values_list("chunk__resource_id", flat=True),
-    )
-    allowed_ids = set(allowed)
+        LearningResource.objects.filter(pk__in=resource_ids, school_id=user.school_id),
+    ).values_list("id", flat=True))
     for link in message.source_links.select_related(
         "chunk", "chunk__resource", "chunk__resource__subject"
     ).all():
@@ -62,7 +64,6 @@ def _message_payload(message, user):
         "created_at": message.created_at,
         "sources": sources,
     }
-
 
 class TutorConversationListView(APIView):
     permission_classes = [IsApprovedSchoolMember]
@@ -98,7 +99,7 @@ class TutorConversationListView(APIView):
         )
         record_audit_event(
             actor=user, school=user.school, action="tutor.conversation_created",
-            target_type="TutorConversation", target_id=str(conversation.id),
+            target=conversation,
             metadata={"mode": mode, "subject_id": subject.id if subject else None},
         )
         return Response(_conversation_payload(conversation), status=status.HTTP_201_CREATED)
