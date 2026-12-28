@@ -15,10 +15,20 @@ class SchoolScopedSerializer(serializers.ModelSerializer):
         attrs = super().validate(attrs)
         school_id = self.context["request"].user.school_id
         for field, value in attrs.items():
+            if value is None:
+                continue
             if hasattr(value, "school_id") and value.school_id != school_id:
                 raise serializers.ValidationError({field: "This record belongs to another school."})
-            if field in {"teacher", "student", "parent", "class_teacher"} and value.school_id != school_id:
-                raise serializers.ValidationError({field: "This account belongs to another school."})
+            expected_roles = {"teacher": "teacher", "class_teacher": "teacher", "student": "student", "parent": "parent"}
+            if field in expected_roles and getattr(value, "role", None) != expected_roles[field]:
+                raise serializers.ValidationError({field: f"Select an account with the {expected_roles[field]} role."})
+        start = attrs.get("start_date")
+        end = attrs.get("end_date")
+        if start and end and end <= start:
+            raise serializers.ValidationError({"end_date": "End date must be after start date."})
+        year = attrs.get("academic_year")
+        if year and start and (start < year.start_date or end and end > year.end_date):
+            raise serializers.ValidationError("Term dates must fall within the selected academic year.")
         return attrs
 
 
