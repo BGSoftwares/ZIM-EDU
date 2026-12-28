@@ -37,21 +37,13 @@ class School(models.Model):
 
 # Keep academic models in this app's model registry for migrations and admin discovery.
 from .academic_models import (AcademicYear, Term, Curriculum, EducationLevel, Grade, Subject, Topic, LearningObjective, ClassGroup, Enrollment, TeacherAllocation, ParentStudentLink)  # noqa: E402,F401
-
 from .resource_models import LearningResource  # noqa: E402,F401
-
 from .assessment_models import AssessmentQuestion, Assessment, AssessmentItem, AssessmentAttempt, AssessmentResponse  # noqa: E402,F401
-
 from .tutor_models import TutorConversation, TutorKnowledgeChunk, TutorMessage, TutorMessageSource  # noqa: E402,F401
-
 from .commercial_models import SubscriptionPlan, SchoolSubscription, SchoolInvoice, PaymentRecord, BillingNotification  # noqa: E402,F401
-
 from .partnership_models import PartnershipAgreement, RevenueAllocation  # noqa: E402,F401
-
 from .payout_models import PartnerPayout, PartnerPayoutEvent  # noqa: E402,F401
-
 from .academic_operations_models import TimetableEntry, AttendanceSession, AttendanceRecord  # noqa: E402,F401
-
 from .accounting_models import SchoolCashbookEntry  # noqa: E402,F401
-
 from .report_models import ReportCard, ReportCardSubjectResult  # noqa: E402,F401
+from .grading_models import GradingScale, GradingBand  # noqa: E402,F401
