@@ -57,3 +57,42 @@ ClassGroupViewSet = viewset(academic.ClassGroup, serializers.ClassGroupSerialize
 EnrollmentViewSet = viewset(academic.Enrollment, serializers.EnrollmentSerializer)
 TeacherAllocationViewSet = viewset(academic.TeacherAllocation, serializers.TeacherAllocationSerializer)
 ParentStudentLinkViewSet = viewset(academic.ParentStudentLink, serializers.ParentStudentLinkSerializer)
+
+
+from rest_framework.views import APIView
+from rest_framework.response import Response
+from rest_framework import status
+from .academic_models import Enrollment
+
+
+class TeacherOverviewView(APIView):
+    permission_classes = [IsApprovedSchoolMember]
+
+    def get(self, request):
+        if request.user.role != "teacher":
+            return Response({"detail": "Teacher access is required."}, status=status.HTTP_403_FORBIDDEN)
+        allocations = (
+            academic.TeacherAllocation.objects
+            .filter(school_id=request.user.school_id, teacher=request.user)
+            .select_related("class_group", "class_group__grade", "class_group__grade__level",
+                            "class_group__academic_year", "subject")
+            .order_by("class_group__grade__sequence", "class_group__name", "subject__name")
+        )
+        items = []
+        for allocation in allocations:
+            group = allocation.class_group
+            items.append({
+                "id": allocation.id,
+                "subject": allocation.subject.name,
+                "subject_code": allocation.subject.code,
+                "class_name": group.name,
+                "grade": group.grade.name,
+                "education_level": group.grade.level.name,
+                "academic_year": group.academic_year.name,
+                "active_students": Enrollment.objects.filter(
+                    school_id=request.user.school_id,
+                    class_group=group,
+                    status=Enrollment.Status.ACTIVE,
+                ).count(),
+            })
+        return Response({"assignments": items, "assignment_count": len(items)})
