@@ -1,5 +1,6 @@
 import time
 
+from django.conf import settings
 from django.contrib.auth import logout
 from django.contrib.auth.models import AnonymousUser
 
@@ -26,18 +27,9 @@ class SessionLifecycleMiddleware:
             if last_activity_at is None:
                 last_activity_at = now
 
-            idle_timeout = int(getattr(
-                __import__("django.conf", fromlist=["settings"]).settings,
-                "ZIMEDU_SESSION_IDLE_TIMEOUT", 30 * 60,
-            ))
-            absolute_timeout = int(getattr(
-                __import__("django.conf", fromlist=["settings"]).settings,
-                "ZIMEDU_SESSION_ABSOLUTE_TIMEOUT", 12 * 60 * 60,
-            ))
-
             expired = (
-                now - int(last_activity_at) > idle_timeout
-                or now - int(started_at) > absolute_timeout
+                now - int(last_activity_at) > settings.ZIMEDU_SESSION_IDLE_TIMEOUT
+                or now - int(started_at) > settings.ZIMEDU_SESSION_ABSOLUTE_TIMEOUT
             )
             if expired:
                 logout(request)
