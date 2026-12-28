@@ -29,7 +29,8 @@ MIDDLEWARE = [
     "django.contrib.sessions.middleware.SessionMiddleware",
     "django.middleware.common.CommonMiddleware",
     "django.middleware.csrf.CsrfViewMiddleware",
-    "django.contrib.auth.middleware.AuthenticationMiddleware",\n    "accounts.middleware.SessionLifecycleMiddleware",
+    "django.contrib.auth.middleware.AuthenticationMiddleware",
+    "accounts.middleware.SessionLifecycleMiddleware",
     "django.contrib.messages.middleware.MessageMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
 ]
@@ -96,7 +97,11 @@ CSRF_TRUSTED_ORIGINS = [
     for origin in os.getenv("DJANGO_CSRF_TRUSTED_ORIGINS", "").split(",")
     if origin.strip()
 ]
-SESSION_COOKIE_AGE = int(os.getenv("SESSION_COOKIE_AGE", str(12 * 60 * 60)))\nSESSION_SAVE_EVERY_REQUEST = True\nZIMEDU_SESSION_IDLE_TIMEOUT = int(os.getenv("ZIMEDU_SESSION_IDLE_TIMEOUT", str(30 * 60)))\nZIMEDU_SESSION_ABSOLUTE_TIMEOUT = int(os.getenv("ZIMEDU_SESSION_ABSOLUTE_TIMEOUT", str(12 * 60 * 60)))\nSESSION_COOKIE_HTTPONLY = True
+SESSION_COOKIE_AGE = int(os.getenv("SESSION_COOKIE_AGE", str(12 * 60 * 60)))
+SESSION_SAVE_EVERY_REQUEST = True
+ZIMEDU_SESSION_IDLE_TIMEOUT = int(os.getenv("ZIMEDU_SESSION_IDLE_TIMEOUT", str(30 * 60)))
+ZIMEDU_SESSION_ABSOLUTE_TIMEOUT = int(os.getenv("ZIMEDU_SESSION_ABSOLUTE_TIMEOUT", str(12 * 60 * 60)))
+SESSION_COOKIE_HTTPONLY = True
 CSRF_COOKIE_HTTPONLY = True
 SESSION_COOKIE_SAMESITE = os.getenv("SESSION_COOKIE_SAMESITE", "Lax")
 CSRF_COOKIE_SAMESITE = os.getenv("CSRF_COOKIE_SAMESITE", "Lax")
