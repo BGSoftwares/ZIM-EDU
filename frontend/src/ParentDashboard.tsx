@@ -5,6 +5,7 @@ import ResourceCatalog from "./ResourceCatalog";
 import AssessmentWorkspace from "./AssessmentWorkspace";
 import LearningAnalytics from "./LearningAnalytics";
 import LearningTutor from "./LearningTutor";
+import MfaSettings from "./MfaSettings";
 
 type ParentUser = { username: string; first_name?: string; last_name?: string; school_name?: string };
 type ChildClass = { class_name: string; grade: string; education_level: string; academic_year: string; subjects: string[] };
@@ -28,7 +29,7 @@ export default function ParentDashboard({ user, onLogout }: { user: ParentUser; 
   const name = [user.first_name, user.last_name].filter(Boolean).join(" ") || user.username;
   return <div className="admin-shell">
     <aside className="admin-sidebar"><a className="brand" href="#"><span className="brand-mark">Z</span><span>ZIM <b>EDU</b><small>PARENT PORTAL</small></span></a><div className="admin-nav-label">FAMILY</div><a className="admin-nav active"><Users size={17}/> Linked learners</a><div className="admin-sidebar-bottom"><div className="admin-avatar">{name.slice(0,1).toUpperCase()}</div><div><b>{name}</b><small>Parent / guardian</small></div><button title="Sign out" onClick={onLogout}><LogOut size={17}/></button></div></aside>
-    <main className="admin-main">
+    <main className="admin-main"><MfaSettings />
       <header className="admin-topbar"><div><span className="eyebrow">ZIM EDU / FAMILY</span><h1>{user.school_name || "Parent workspace"}</h1></div><div className="admin-top-actions"><span className="admin-secure"><ShieldCheck size={15}/> Linked account access</span><button className="admin-refresh" onClick={() => void load()}><RefreshCw size={16}/> Refresh</button></div></header>
       <section className="admin-welcome"><div><span className="eyebrow light">FAMILY LEARNING SUPPORT</span><h2>Welcome, {name}.</h2><p>Follow the classes and subjects of learners linked to your account.</p></div><div className="welcome-icon"><Users size={38}/></div></section>
       {error && <div className="admin-error" role="alert">{error}</div>}
