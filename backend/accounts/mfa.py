@@ -11,7 +11,7 @@ from django.db import transaction
 
 
 def _cipher():
-    key = hashlib.sha256((settings.SECRET_KEY + "|zimedu-mfa-encryption-v1").encode("utf-8")).digest()
+    key = hashlib.sha256((settings.MFA_ENCRYPTION_KEY + "|zimedu-mfa-encryption-v1").encode("utf-8")).digest()
     return AESGCM(key)
 
 
