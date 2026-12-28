@@ -147,7 +147,7 @@ class PasswordResetApiTests(TestCase):
     def test_valid_reset_link_changes_password_and_cannot_be_reused(self):
         self.client.post("/api/auth/password-reset/request/", {"email": self.user.email}, format="json")
         reset_url = next(line for line in mail.outbox[0].body.splitlines() if "password_reset=1" in line)
-        query = parse_qs(urlparse(reset_url).query)
+        query = parse_qs(urlparse(reset_url).fragment)
         payload = {"uid": query["uid"][0], "token": query["token"][0], "new_password": "Another-Reset-Pass-456"}
         response = self.client.post("/api/auth/password-reset/confirm/", payload, format="json")
         self.assertEqual(response.status_code, 200)
