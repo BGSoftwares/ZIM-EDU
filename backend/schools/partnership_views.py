@@ -69,7 +69,7 @@ class PartnershipAgreementView(APIView):
             agreement = PartnershipAgreement.objects.create(
                 school=school, partner_name=partner_name, reference=str(data.get("reference", "")).strip()[:80],
                 share_percentage=percentage, starts_at=starts_at, ends_at=ends_at,
-                is_active=bool(data.get("is_active", True)), notes=str(data.get("notes", "")).strip(),
+                is_active=True, notes=str(data.get("notes", "")).strip(),
                 created_by=request.user,
             )
         except IntegrityError:
@@ -87,7 +87,7 @@ class RevenueAllocationView(APIView):
             if school_id:
                 rows = rows.filter(school_id=school_id)
         else:
-            if getattr(request.user, "role", None) != "school_admin" or not getattr(request.user, "school_id", None):
+            if getattr(request.user, "role", None) != "school_admin" or not getattr(request.user, "school_id", None) or not School.objects.filter(pk=request.user.school_id, status=School.Status.APPROVED).exists():
                 return Response({"detail": "Only school administrators can view their school's allocation ledger."}, status=403)
             rows = rows.filter(school_id=request.user.school_id)
         return Response([allocation_data(item) for item in rows[:500]])
@@ -101,8 +101,8 @@ class RevenueAllocationView(APIView):
                 payment = PaymentRecord.objects.select_for_update().select_related("invoice", "invoice__school").get(pk=payment_id)
                 if payment.status != PaymentRecord.Status.SUCCEEDED or payment.verified_at is None:
                     return Response({"detail": "Only successfully verified payments can be allocated."}, status=409)
-                if payment.invoice.status != "paid":
-                    return Response({"detail": "The payment invoice is not in a settled state."}, status=409)
+                if payment.invoice.status != "paid" or payment.amount != payment.invoice.total or payment.currency != payment.invoice.currency:
+                    return Response({"detail": "The payment invoice is not settled or the verified amount/currency does not match it."}, status=409)
                 existing = RevenueAllocation.objects.filter(payment=payment).first()
                 if existing:
                     return Response({"detail": "This payment already has a revenue allocation.", "allocation": allocation_data(existing)}, status=409)
