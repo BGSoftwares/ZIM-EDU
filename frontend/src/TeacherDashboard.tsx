@@ -4,6 +4,7 @@ import { apiFetch, readApiError } from "./api";
 import ResourceCatalog from "./ResourceCatalog";
 import AssessmentWorkspace from "./AssessmentWorkspace";
 import LearningAnalytics from "./LearningAnalytics";
+import LearningTutor from "./LearningTutor";
 
 type TeacherUser = { username: string; first_name?: string; last_name?: string; school_name?: string };
 type Assignment = {
@@ -81,6 +82,7 @@ export default function TeacherDashboard({ user, onLogout }: { user: TeacherUser
         </div>
       </section>
       <LearningAnalytics role="teacher" />
+      <LearningTutor />
       <AssessmentWorkspace role="teacher" />
       <ResourceCatalog />
       <footer className="admin-footer">ZIM EDU Teaching Workspace <span>Only your school's assigned teaching data is displayed.</span></footer>
