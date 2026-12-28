@@ -3,7 +3,6 @@ import logging
 from django.conf import settings
 from django.core import signing
 from django.core.mail import send_mail
-from django.urls import reverse
 
 logger = logging.getLogger(__name__)
 EMAIL_VERIFICATION_SALT = "zimedu.accounts.email-verification"
