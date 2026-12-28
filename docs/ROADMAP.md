@@ -70,14 +70,3 @@
 
 ## Definition of done
 A feature is complete only when backend authorization, validation, tests, frontend integration, error states and documentation are in place. Mock data and visual placeholders do not count as production functionality.
-
-
-## Phase 13 — Finance management and renewal monitoring
-- [x] Read-only financial summaries grouped by currency, with invoice balances and payment reconciliation totals.
-- [x] Recent payment activity with verifier identity and outstanding-invoice reporting.
-- [x] Platform-only subscription renewal/expiry watchlist with configurable 1–90 day window.
-- [x] School-admin finance report restricted to the authenticated school.
-- [x] API authorization, date validation, reconciliation and renewal-monitoring tests.
-- [x] Platform finance dashboard integrated with reporting, outstanding invoices, payment activity and renewal watchlist.
-- [ ] Scheduled renewal notifications (requires configured email/SMS provider and scheduler).
-- [ ] Automated subscription renewal processing (requires explicit payment-provider integration and customer consent).
