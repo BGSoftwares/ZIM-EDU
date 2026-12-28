@@ -104,3 +104,14 @@ A feature is complete only when backend authorization, validation, tests, fronte
 - [x] Rejection reasons, release of reserved balances, and immutable payout audit events.
 - [x] Platform-only payout API, read-only administrative audit, payout history dashboard and CSV financial statement export.
 - [ ] Automated bank/EcoCash transfers (requires provider integration, credentials, compliance checks and explicit authorization).
+
+
+## Phase 17 — School accounting and cashbook
+- [x] School-scoped income and operating-expense cashbook entries.
+- [x] School administrator and finance-officer write access; platform-admin read-only oversight.
+- [x] Currency-separated income, expense and net summaries; no cross-currency aggregation.
+- [x] Immutable entries with exact-value reversal records instead of edits or deletion.
+- [x] Duplicate reference protection, date/direction/currency filters and private CSV export.
+- [x] Finance-officer dashboard and school-admin cashbook panel.
+- [x] Regression coverage for tenant isolation, role restrictions, duplicate references, reversals and currency separation.
+- [ ] Production accountant review, statutory tax treatment, bank reconciliation and period-close controls.
