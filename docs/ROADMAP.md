@@ -129,3 +129,14 @@ A feature is complete only when backend authorization, validation, tests, fronte
 - [ ] Bulk learner promotion, transfer and class rollover workflow.
 - [ ] Configurable school bell schedules, room capacity and public-holiday calendar.
 - [ ] Report-card publishing, headmaster comments and signed academic transcript workflows.
+
+
+## Phase 19 — Learner promotion and class transfers
+- [x] School-admin-only roster preview for active learners in a school-owned class.
+- [x] Batch promotion into a later academic year and higher grade, with effective-date validation.
+- [x] Same-year class transfer workflow.
+- [x] Preserve completed/withdrawn source enrolments and create new active target enrolments transactionally.
+- [x] Enforce target class capacity, duplicate checks, school isolation and all-or-nothing batch processing.
+- [x] Audit successful transitions and integrate a school administrator dashboard panel.
+- [x] Regression tests for authorization, invalid learners, capacity, academic-year rules and tenant isolation.
+- [ ] Graduation/repeat-year decision support and report-card publishing remain separate workflows.
