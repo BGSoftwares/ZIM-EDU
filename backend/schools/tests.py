@@ -545,7 +545,7 @@ class AssessmentEngineApiTests(TestCase):
         self.assertEqual(response.status_code, 403)
 
     def test_essay_requires_teacher_marking_and_parent_can_see_linked_result(self):
-        self.client.force_authenticate(self.admin)
+        self.client.force_authenticate(self.teacher)
         essay = self.client.post("/api/schools/assessments/questions/", {
             "subject": self.subject.id, "grade": self.grade.id,
             "question_type": "essay", "prompt": "Explain two functions of an operating system.",
