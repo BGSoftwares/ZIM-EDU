@@ -19,9 +19,11 @@
 - [ ] Complete object-level tenant policy for future academic, content, finance and reporting models.
 
 ## Milestone 2 — Academic configuration
-- [ ] Curriculum, education level, grade/form and academic year.
-- [ ] Subjects, topics and learning objectives.
-- [ ] Class groups, enrolments and teacher allocations.
+- [x] School-scoped academic years and terms.
+- [x] ZIMSEC, Cambridge and other curriculum pathways, education levels and grades/forms.
+- [x] Subjects, topics and learning objectives.
+- [x] Class groups, student enrolments, teacher allocations and parent–student links.
+- [x] Tenant-scoped API permissions, relationship validation and academic configuration tests.
 
 ## Milestone 3 — Learning resources
 - [ ] Resource metadata, upload workflow and moderation.
