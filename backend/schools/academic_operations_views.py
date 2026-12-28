@@ -1,10 +1,8 @@
-from datetime import datetime
-
 from django.db import IntegrityError, transaction
-from django.db.models import Count, Q
+from django.contrib.auth import get_user_model
+from django.db.models import Q
 from django.utils.dateparse import parse_date, parse_time
 from rest_framework import status
-from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
@@ -83,7 +81,6 @@ class TimetableView(APIView):
             group = ClassGroup.objects.get(pk=int(data.get("class_group")), school_id=user.school_id, is_active=True)
             subject = Subject.objects.get(pk=int(data.get("subject")), school_id=user.school_id, is_active=True)
             teacher_id = int(data.get("teacher"))
-            from django.contrib.auth import get_user_model
             teacher = get_user_model().objects.get(pk=teacher_id, school_id=user.school_id, role="teacher", is_active=True)
             weekday = int(data.get("weekday"))
             start_time, end_time = parse_time(str(data.get("start_time", ""))), parse_time(str(data.get("end_time", "")))
