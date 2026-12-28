@@ -7,7 +7,7 @@ from .tutor_views import TutorConversationListView, TutorConversationDetailView,
 from .commercial_views import SubscriptionPlanListCreateView, SchoolSubscriptionView, SchoolInvoiceListCreateView, InvoicePaymentListView, SchoolEntitlementsView, InvoiceReceiptView, EcoCashPaymentInstructionsView, InvoicePaymentVerificationView
 from .finance_reporting_views import FinanceReportView, SubscriptionRenewalMonitorView
 from .billing_notification_views import BillingNotificationListView, BillingNotificationReadView
-from .billing_notification_views import BillingNotificationListView, BillingNotificationReadView
+from .partnership_views import PartnershipAgreementView, RevenueAllocationView
 from .assessment_views import (AssessmentQuestionListCreateView, AssessmentListCreateView, AssessmentPublishView, AssessmentAttemptListCreateView, AssessmentResponseView, AssessmentSubmitView, AssessmentMarkView, AssessmentAttemptDetailView, AssessmentResultsView)
 from .academic_views import (
     TeacherOverviewView, StudentOverviewView, ParentOverviewView,
@@ -32,6 +32,8 @@ router.register("parent-links", ParentStudentLinkViewSet, basename="parent-link"
 
 urlpatterns = [
     path("billing/entitlements/", SchoolEntitlementsView.as_view(), name="billing-entitlements"),
+    path("billing/partnerships/agreements/", PartnershipAgreementView.as_view(), name="partnership-agreements"),
+    path("billing/partnerships/allocations/", RevenueAllocationView.as_view(), name="partnership-allocations"),
     path("billing/notifications/", BillingNotificationListView.as_view(), name="billing-notifications"),
     path("billing/notifications/<int:notification_id>/read/", BillingNotificationReadView.as_view(), name="billing-notification-read"),
     path("billing/notifications/", BillingNotificationListView.as_view(), name="billing-notifications"),
