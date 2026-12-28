@@ -154,6 +154,20 @@ class AttendanceView(APIView):
             if not parsed:
                 return Response({"detail": "to must use YYYY-MM-DD."}, status=400)
             qs = qs.filter(session_date__lte=parsed)
+        if class_id and user.role in ("school_admin", "teacher") and request.query_params.get("roster") == "1":
+            try:
+                group = ClassGroup.objects.get(pk=int(class_id), school_id=user.school_id, is_active=True)
+            except (ValueError, TypeError, ClassGroup.DoesNotExist):
+                return Response({"detail": "Class not found."}, status=404)
+            if user.role == "teacher" and not _teacher_can_access(user, group):
+                return Response({"detail": "You are not allocated to this class."}, status=403)
+            roster = Enrollment.objects.filter(
+                school_id=user.school_id, class_group=group, status=Enrollment.Status.ACTIVE
+            ).select_related("student").order_by("student__last_name", "student__first_name")
+            return Response({"roster": [{
+                "student_id": item.student_id,
+                "name": item.student.get_full_name() or item.student.username,
+            } for item in roster]})
         if user.role == "teacher":
             qs = qs.filter(class_group__teacher_allocations__teacher=user)
         elif user.role == "student":
