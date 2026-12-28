@@ -33,7 +33,7 @@ The current phase does not yet enforce plan feature entitlements at each learnin
 ## Entitlement enforcement and receipts
 
 - `GET /api/schools/billing/entitlements/` returns the signed-in user's own school's current plan, feature catalogue and learner limit.
-- Resource uploads require the `resources` feature when enforcement is enabled. Assessment question and assessment creation require `assessments`.
+- Resource uploads require the `resources` feature when enforcement is enabled. Assessment question and assessment creation require `assessments`. Creating student accounts also requires an active/trial subscription and is blocked when the plan's `max_students` cap has been reached. The learner count is calculated server-side from the school's student accounts.
 - Set backend-only `BILLING_ENFORCEMENT_ENABLED=true` only after assigning plans to existing schools and validating their feature catalogues. It defaults to false to avoid unexpectedly blocking existing schools during rollout.
 - When enabled, a missing current active/trial subscription returns HTTP 402; a feature explicitly excluded by the plan returns HTTP 403. An empty feature list is treated as an unrestricted plan catalogue.
 - `GET /api/schools/billing/invoices/<id>/receipt/` returns a private, printable receipt only for a paid invoice with at least one successful payment record carrying a server-side verification timestamp. The page can be printed or saved as PDF by the user. It is not a substitute for a provider integration.
