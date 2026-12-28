@@ -34,10 +34,10 @@
 - [ ] Fine-grained download entitlements, resumable downloads and low-bandwidth optimisation.
 
 ## Milestone 4 — Assessments and analytics
-- [ ] Question bank and assessment builder.
-- [ ] Objective marking and teacher-marked responses.
+- [x] School-scoped question bank and assessment builder for MCQ, true/false, short answer and essay questions.\n- [x] Assessment publication, class enrolment targeting and controlled learner attempts.
+- [x] Automatic objective marking and teacher-marked written responses.
 - [ ] Learner progress and teacher/class analytics.
-- [ ] Parent access to linked learner reports.
+- [x] Student results and parent access to explicitly linked learner assessment results.\n- [ ] Learner progress analytics, class comparisons and exportable reports.
 
 ## Milestone 5 — AI learning assistant
 - [ ] Provider abstraction and secure key management.
