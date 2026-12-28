@@ -43,7 +43,7 @@ class SchoolInvoiceSerializer(serializers.ModelSerializer):
 class PaymentRecordSerializer(serializers.ModelSerializer):
     class Meta:
         model = PaymentRecord
-        fields = ["id", "provider", "provider_reference", "amount", "currency", "status", "verified_at", "created_at"]
+        fields = ["id", "provider", "provider_reference", "amount", "currency", "status", "verified_at", "verified_by", "created_at"]
         read_only_fields = fields
 
 
@@ -250,3 +250,83 @@ class InvoicePaymentListView(APIView):
             return Response({"detail": "You do not have access to this invoice."}, status=403)
         payments = PaymentRecord.objects.filter(invoice=invoice)
         return Response(PaymentRecordSerializer(payments, many=True).data)
+
+    def post(self, request, invoice_id):
+        if getattr(request.user, "role", None) != "school_admin":
+            return Response({"detail": "Only the school administrator can submit an EcoCash payment reference."}, status=403)
+        try:
+            invoice = SchoolInvoice.objects.get(pk=invoice_id, school_id=request.user.school_id)
+        except SchoolInvoice.DoesNotExist:
+            return Response({"detail": "Invoice not found."}, status=404)
+        if invoice.status != SchoolInvoice.Status.ISSUED:
+            return Response({"detail": "Only an issued, unpaid invoice can receive a payment submission."}, status=409)
+        reference = str(request.data.get("provider_reference", "")).strip()
+        if not reference or len(reference) > 120:
+            return Response({"detail": "Enter the EcoCash transaction reference exactly as shown in your confirmation message."}, status=400)
+        if PaymentRecord.objects.filter(provider_reference=reference).exists():
+            return Response({"detail": "This transaction reference has already been submitted."}, status=409)
+        try:
+            payment = PaymentRecord.objects.create(
+                invoice=invoice, provider="ecocash", provider_reference=reference,
+                amount=invoice.total, currency=invoice.currency,
+                status=PaymentRecord.Status.PENDING,
+            )
+        except IntegrityError:
+            return Response({"detail": "This transaction reference has already been submitted."}, status=409)
+        return Response({
+            "detail": "EcoCash reference submitted. Your payment remains pending until the platform administrator verifies it.",
+            "payment": PaymentRecordSerializer(payment).data,
+        }, status=201)
+
+
+class EcoCashPaymentInstructionsView(APIView):
+    permission_classes = [IsApprovedSchoolMember]
+
+    def get(self, request):
+        from django.conf import settings
+        return Response({
+            "provider": "EcoCash",
+            "receiver_number": settings.ECOCASH_RECEIVER_NUMBER,
+            "currency_note": "Pay the exact invoice total in the invoice currency. Confirm any conversion with the platform administrator before sending.",
+            "instructions": [
+                "Open EcoCash on your phone and send the exact invoice amount to the recipient number shown.",
+                "Use the invoice number as the payment description where supported.",
+                "Keep the EcoCash confirmation SMS and transaction reference.",
+                "Return to this invoice in ZIM EDU and submit the transaction reference.",
+                "Your invoice is not marked paid until the platform administrator verifies the transaction.",
+            ],
+        })
+
+
+class InvoicePaymentVerificationView(APIView):
+    permission_classes = [IsPlatformAdministrator]
+
+    def post(self, request, payment_id):
+        decision = str(request.data.get("decision", "")).lower()
+        if decision not in ("verify", "reject"):
+            return Response({"detail": "Decision must be verify or reject."}, status=400)
+        with transaction.atomic():
+            try:
+                payment = PaymentRecord.objects.select_for_update().select_related("invoice").get(pk=payment_id)
+            except PaymentRecord.DoesNotExist:
+                return Response({"detail": "Payment submission not found."}, status=404)
+            invoice = SchoolInvoice.objects.select_for_update().get(pk=payment.invoice_id)
+            if payment.status != PaymentRecord.Status.PENDING:
+                return Response({"detail": "This payment submission has already been reviewed."}, status=409)
+            if decision == "verify":
+                if invoice.status != SchoolInvoice.Status.ISSUED:
+                    return Response({"detail": "The invoice is not awaiting payment."}, status=409)
+                if payment.amount != invoice.total or payment.currency != invoice.currency:
+                    return Response({"detail": "Payment amount or currency does not match the invoice."}, status=409)
+                payment.status = PaymentRecord.Status.SUCCEEDED
+                payment.verified_at = timezone.now()
+                payment.verified_by = request.user
+                invoice.status = SchoolInvoice.Status.PAID
+                invoice.paid_at = payment.verified_at
+                invoice.save(update_fields=["status", "paid_at"])
+            else:
+                payment.status = PaymentRecord.Status.FAILED
+                payment.verified_at = timezone.now()
+                payment.verified_by = request.user
+            payment.save(update_fields=["status", "verified_at", "verified_by"])
+        return Response({"detail": "Payment verified and invoice marked paid." if decision == "verify" else "Payment submission rejected.", "payment": PaymentRecordSerializer(payment).data})
