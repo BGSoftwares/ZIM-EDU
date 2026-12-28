@@ -87,6 +87,8 @@ FRONTEND_BASE_URL = os.getenv("FRONTEND_BASE_URL", "http://localhost:5173").rstr
 PASSWORD_RESET_TIMEOUT = 60 * 60 * 3
 # Stable, backend-only key used to encrypt authenticator secrets at rest.
 MFA_ENCRYPTION_KEY = os.getenv("ZIMEDU_MFA_ENCRYPTION_KEY", SECRET_KEY)
+# Enable only after platform administrators have enrolled and tested recovery.
+ZIMEDU_REQUIRE_PLATFORM_ADMIN_MFA = os.getenv("ZIMEDU_REQUIRE_PLATFORM_ADMIN_MFA", "false").lower() == "true"
 
 CORS_ALLOWED_ORIGINS = [
     origin.strip()
