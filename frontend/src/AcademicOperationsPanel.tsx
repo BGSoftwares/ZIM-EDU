@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { FormEvent, useCallback, useEffect, useState } from "react";
 import { CalendarDays, ClipboardCheck, RefreshCw } from "lucide-react";
 import { apiFetch, readApiError } from "./api";
 
@@ -28,7 +28,7 @@ export default function AcademicOperationsPanel({role}:{role:Role}){
     if(!c.ok||!s.ok||!al.ok)throw new Error("Unable to load academic configuration for timetable management.");
     const cd=await c.json(),sd=await s.json(),ald=await al.json();
     setClasses((cd||[]).map((x:any)=>({id:x.id,name:x.name})));setSubjects((sd||[]).map((x:any)=>({id:x.id,name:x.name})));
-    setTeachers((ald||[]).map((x:any)=>({id:x.teacher,name:x.teacher_name||x.teacher_username||("Teacher #"+x.teacher)}).filter((x:any,i:number,arr:any[])=>arr.findIndex(y=>y.id===x.id)===i));
+    setTeachers((ald||[]).map((x:any)=>({id:x.teacher,name:x.teacher_name||x.teacher_username||("Teacher #"+x.teacher)})).filter((x:any,i:number,arr:any[])=>arr.findIndex(y=>y.id===x.id)===i));
    }else if(role==="teacher"){
     const r=await apiFetch("/schools/academic/teacher-overview/");if(!r.ok)throw new Error(await readApiError(r,"Unable to load your teaching allocations."));
     const d=await r.json();setClasses((d.assignments||[]).map((x:any)=>({id:x.class_group_id,name:x.class_name})).filter((x:any,i:number,arr:any[])=>arr.findIndex(y=>y.id===x.id)===i));
@@ -44,7 +44,7 @@ export default function AcademicOperationsPanel({role}:{role:Role}){
   try{const r=await apiFetch("/schools/academic/attendance/?class_group="+encodeURIComponent(id)+"&roster=1");if(!r.ok)throw new Error(await readApiError(r,"Unable to load class register."));const d=await r.json();const list=d.roster||[];setRoster(list);setMarks(Object.fromEntries(list.map((x:Roster)=>[x.student_id,"present"])));}
   catch(e){setError(e instanceof Error?e.message:"Unable to load class register.");}
  }
- async function saveSlot(event:React.FormEvent<HTMLFormElement>){
+ async function saveSlot(event:FormEvent<HTMLFormElement>){
   event.preventDefault();setSaving(true);setError("");setNotice("");
   try{const r=await apiFetch("/schools/academic/timetable/",{method:"POST",body:JSON.stringify(slot)});if(!r.ok)throw new Error(await readApiError(r,"Unable to save timetable slot."));setNotice("Timetable lesson saved.");await load();}
   catch(e){setError(e instanceof Error?e.message:"Unable to save timetable slot.");}finally{setSaving(false);}
