@@ -49,12 +49,11 @@ class SchoolRegistrationSerializer(serializers.Serializer):
             slug = f"{base_slug[:175]}-{suffix}"
             suffix += 1
         school = School.objects.create(name=name, slug=slug, **validated_data)
-        User.objects.create_user(
+        admin = User.objects.create_user(
             username=username, email=email, password=password,
             first_name=first_name, last_name=last_name,
             role=User.Role.SCHOOL_ADMIN, school=school, is_active=False, email_verified=False,
         )
-        admin = User.objects.get(username=username)
         transaction.on_commit(lambda: send_verification_email(admin))
         return school
 
