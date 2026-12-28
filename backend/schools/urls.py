@@ -10,6 +10,7 @@ from .billing_notification_views import BillingNotificationListView, BillingNoti
 from .partnership_views import PartnershipAgreementView, PartnershipAgreementDeactivateView, RevenueAllocationView
 from .payout_views import PartnerPayoutView, PartnerPayoutActionView, PartnerFinancialStatementView
 from .academic_operations_views import TimetableView, AttendanceView
+from .learner_transition_views import LearnerTransitionView
 from .accounting_views import SchoolCashbookView, SchoolCashbookExportView
 from .assessment_views import (AssessmentQuestionListCreateView, AssessmentListCreateView, AssessmentPublishView, AssessmentAttemptListCreateView, AssessmentResponseView, AssessmentSubmitView, AssessmentMarkView, AssessmentAttemptDetailView, AssessmentResultsView)
 from .academic_views import (
@@ -63,6 +64,7 @@ urlpatterns = [
     path("members/", SchoolMembersView.as_view(), name="school-members"),
     path("academic/timetable/", TimetableView.as_view(), name="academic-timetable"),
     path("academic/attendance/", AttendanceView.as_view(), name="academic-attendance"),
+    path("academic/enrolments/transition/", LearnerTransitionView.as_view(), name="academic-learner-transition"),
     path("academic/teacher-overview/", TeacherOverviewView.as_view(), name="teacher-overview"),
     path("academic/student-overview/", StudentOverviewView.as_view(), name="student-overview"),
     path("academic/parent-overview/", ParentOverviewView.as_view(), name="parent-overview"),
