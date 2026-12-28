@@ -1,0 +1,110 @@
+import django.db.models.deletion
+from django.conf import settings
+from django.db import migrations, models
+
+
+class Migration(migrations.Migration):
+    dependencies = [
+        ("schools", "0004_learning_resource"),
+        migrations.swappable_dependency(settings.AUTH_USER_MODEL),
+    ]
+
+    operations = [
+        migrations.CreateModel(
+            name="Question",
+            fields=[
+                ("id", models.BigAutoField(auto_created=True, primary_key=True, serialize=False, verbose_name="ID")),
+                ("created_at", models.DateTimeField(auto_now_add=True)),
+                ("updated_at", models.DateTimeField(auto_now=True)),
+                ("question_type", models.CharField(choices=[("multiple_choice", "Multiple choice"), ("true_false", "True or false"), ("short_answer", "Short answer"), ("essay", "Essay / structured response")], max_length=24)),
+                ("difficulty", models.CharField(choices=[("foundation", "Foundation"), ("standard", "Standard"), ("challenge", "Challenge")], default="standard", max_length=16)),
+                ("prompt", models.TextField()),
+                ("options", models.JSONField(blank=True, default=list)),
+                ("answer_key", models.JSONField(blank=True, default=dict)),
+                ("explanation", models.TextField(blank=True)),
+                ("default_marks", models.DecimalField(decimal_places=2, default=1, max_digits=7)),
+                ("status", models.CharField(choices=[("draft", "Draft"), ("active", "Active"), ("archived", "Archived")], db_index=True, default="draft", max_length=12)),
+                ("created_by", models.ForeignKey(on_delete=django.db.models.deletion.PROTECT, related_name="created_assessment_questions", to=settings.AUTH_USER_MODEL)),
+                ("grade", models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.SET_NULL, related_name="assessment_questions", to="schools.grade")),
+                ("school", models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name="question_set", to="schools.school")),
+                ("subject", models.ForeignKey(on_delete=django.db.models.deletion.PROTECT, related_name="assessment_questions", to="schools.subject")),
+                ("topic", models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.SET_NULL, related_name="assessment_questions", to="schools.topic")),
+            ],
+            options={"ordering": ["subject__name", "topic__sequence", "id"]},
+        ),
+        migrations.AddIndex(model_name="question", index=models.Index(fields=["school", "subject", "status"], name="question_school_subject_status")),
+        migrations.AddIndex(model_name="question", index=models.Index(fields=["school", "grade", "difficulty"], name="question_school_grade_diff")),
+        migrations.CreateModel(
+            name="Assessment",
+            fields=[
+                ("id", models.BigAutoField(auto_created=True, primary_key=True, serialize=False, verbose_name="ID")),
+                ("created_at", models.DateTimeField(auto_now_add=True)),
+                ("updated_at", models.DateTimeField(auto_now=True)),
+                ("title", models.CharField(max_length=200)),
+                ("instructions", models.TextField(blank=True)),
+                ("kind", models.CharField(choices=[("class_test", "Class test"), ("homework", "Homework"), ("mock_exam", "Mock examination"), ("practice", "Practice"), ("examination", "Examination")], default="class_test", max_length=16)),
+                ("duration_minutes", models.PositiveSmallIntegerField(blank=True, null=True)),
+                ("max_attempts", models.PositiveSmallIntegerField(default=1)),
+                ("opens_at", models.DateTimeField(blank=True, null=True)),
+                ("closes_at", models.DateTimeField(blank=True, null=True)),
+                ("total_marks", models.DecimalField(decimal_places=2, default=0, max_digits=8)),
+                ("status", models.CharField(choices=[("draft", "Draft"), ("published", "Published"), ("closed", "Closed"), ("archived", "Archived")], db_index=True, default="draft", max_length=12)),
+                ("academic_year", models.ForeignKey(on_delete=django.db.models.deletion.PROTECT, related_name="assessments", to="schools.academicyear")),
+                ("class_group", models.ForeignKey(on_delete=django.db.models.deletion.PROTECT, related_name="assessments", to="schools.classgroup")),
+                ("created_by", models.ForeignKey(on_delete=django.db.models.deletion.PROTECT, related_name="created_assessments", to=settings.AUTH_USER_MODEL)),
+                ("grade", models.ForeignKey(on_delete=django.db.models.deletion.PROTECT, related_name="assessments", to="schools.grade")),
+                ("school", models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name="assessments", to="schools.school")),
+                ("subject", models.ForeignKey(on_delete=django.db.models.deletion.PROTECT, related_name="assessments", to="schools.subject")),
+                ("term", models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.SET_NULL, related_name="assessments", to="schools.term")),
+            ],
+            options={"ordering": ["-created_at"]},
+        ),
+        migrations.AddIndex(model_name="assessment", index=models.Index(fields=["school", "class_group", "status"], name="assessment_school_class_status")),
+        migrations.AddIndex(model_name="assessment", index=models.Index(fields=["school", "subject", "created_at"], name="assessment_school_subject_date")),
+        migrations.CreateModel(
+            name="AssessmentQuestion",
+            fields=[
+                ("id", models.BigAutoField(auto_created=True, primary_key=True, serialize=False, verbose_name="ID")),
+                ("position", models.PositiveSmallIntegerField()),
+                ("marks", models.DecimalField(blank=True, decimal_places=2, max_digits=7, null=True)),
+                ("assessment", models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name="items", to="schools.assessment")),
+                ("question", models.ForeignKey(on_delete=django.db.models.deletion.PROTECT, related_name="assessment_uses", to="schools.question")),
+            ],
+            options={"ordering": ["position", "id"]},
+        ),
+        migrations.AddConstraint(model_name="assessmentquestion", constraint=models.UniqueConstraint(fields=("assessment", "question"), name="uniq_assessment_question")),
+        migrations.AddConstraint(model_name="assessmentquestion", constraint=models.UniqueConstraint(fields=("assessment", "position"), name="uniq_assessment_position")),
+        migrations.CreateModel(
+            name="AssessmentAttempt",
+            fields=[
+                ("id", models.BigAutoField(auto_created=True, primary_key=True, serialize=False, verbose_name="ID")),
+                ("attempt_number", models.PositiveSmallIntegerField(default=1)),
+                ("status", models.CharField(choices=[("in_progress", "In progress"), ("submitted", "Submitted"), ("marked", "Marked")], db_index=True, default="in_progress", max_length=16)),
+                ("started_at", models.DateTimeField(auto_now_add=True)),
+                ("submitted_at", models.DateTimeField(blank=True, null=True)),
+                ("marked_at", models.DateTimeField(blank=True, null=True)),
+                ("score", models.DecimalField(blank=True, decimal_places=2, max_digits=8, null=True)),
+                ("feedback", models.TextField(blank=True)),
+                ("assessment", models.ForeignKey(on_delete=django.db.models.deletion.PROTECT, related_name="attempts", to="schools.assessment")),
+                ("school", models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name="assessment_attempts", to="schools.school")),
+                ("student", models.ForeignKey(on_delete=django.db.models.deletion.PROTECT, related_name="assessment_attempts", to=settings.AUTH_USER_MODEL)),
+            ],
+            options={"ordering": ["-started_at"]},
+        ),
+        migrations.AddConstraint(model_name="assessmentattempt", constraint=models.UniqueConstraint(fields=("assessment", "student", "attempt_number"), name="uniq_assessment_student_attempt")),
+        migrations.AddIndex(model_name="assessmentattempt", index=models.Index(fields=["school", "student", "status"], name="attempt_school_student_status")),
+        migrations.CreateModel(
+            name="AssessmentResponse",
+            fields=[
+                ("id", models.BigAutoField(auto_created=True, primary_key=True, serialize=False, verbose_name="ID")),
+                ("answer", models.JSONField(blank=True, default=dict)),
+                ("awarded_marks", models.DecimalField(blank=True, decimal_places=2, max_digits=7, null=True)),
+                ("marker_feedback", models.TextField(blank=True)),
+                ("auto_marked", models.BooleanField(default=False)),
+                ("attempt", models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name="responses", to="schools.assessmentattempt")),
+                ("assessment_question", models.ForeignKey(on_delete=django.db.models.deletion.PROTECT, related_name="responses", to="schools.assessmentquestion")),
+                ("marked_by", models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.SET_NULL, related_name="marked_assessment_responses", to=settings.AUTH_USER_MODEL)),
+            ],
+        ),
+        migrations.AddConstraint(model_name="assessmentresponse", constraint=models.UniqueConstraint(fields=("attempt", "assessment_question"), name="uniq_attempt_assessment_response")),
+    ]
