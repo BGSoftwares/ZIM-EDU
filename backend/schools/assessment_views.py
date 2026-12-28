@@ -9,6 +9,7 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from accounts.permissions import IsApprovedSchoolMember
+from accounts.audit import record_audit_event
 from .academic_models import Enrollment, ParentStudentLink, TeacherAllocation, Subject
 from .assessment_models import Assessment, AssessmentAttempt, AssessmentItem, AssessmentQuestion, AssessmentResponse
 
@@ -140,6 +141,7 @@ class AssessmentQuestionListCreateView(APIView):
             explanation=str(request.data.get("explanation", "")), default_marks=marks,
             difficulty=difficulty,
         )
+        record_audit_event(action="assessment.question.created", actor=user, school=user.school, target=question, request=request)
         return Response(_question_data(question, include_key=True), status=201)
 
 
@@ -225,6 +227,7 @@ class AssessmentListCreateView(APIView):
         for sequence, question in enumerate(questions, start=1):
             AssessmentItem.objects.create(assessment=assessment, question=question, sequence=sequence,
                                           marks=question.default_marks)
+        record_audit_event(action="assessment.created", actor=user, school=user.school, target=assessment, request=request)
         return Response(_assessment_data(assessment), status=201)
 
 
@@ -243,6 +246,7 @@ class AssessmentPublishView(APIView):
             return Response({"detail": "The closing time must be after the opening time."}, status=400)
         assessment.status = Assessment.Status.PUBLISHED
         assessment.save(update_fields=["status", "updated_at"])
+        record_audit_event(action="assessment.published", actor=request.user, school=request.user.school, target=assessment, request=request)
         return Response(_assessment_data(assessment))
 
 
@@ -284,6 +288,7 @@ class AssessmentAttemptListCreateView(APIView):
         if created:
             for item in assessment.items.all():
                 AssessmentResponse.objects.create(attempt=attempt, item=item)
+            record_audit_event(action="assessment.attempt.started", actor=user, school=user.school, target=attempt, request=request)
         return Response({
             "id": attempt.id, "status": attempt.status, "started_at": attempt.started_at,
             "deadline": min(
@@ -363,6 +368,7 @@ class AssessmentSubmitView(APIView):
             attempt.score = attempt.responses.aggregate(total=Sum("awarded_marks"))["total"] or Decimal("0")
             attempt.status = AssessmentAttempt.Status.MARKED
         attempt.save(update_fields=["status", "submitted_at", "score"])
+        record_audit_event(action="assessment.attempt.submitted", actor=request.user, school=request.user.school, target=attempt, request=request)
         return Response({"id": attempt.id, "status": attempt.status, "score": attempt.score,
                          "message": "Submitted. Written responses are awaiting teacher marking." if pending_manual else "Submitted and automatically marked."})
 
@@ -403,6 +409,7 @@ class AssessmentMarkView(APIView):
             attempt.score = attempt.responses.aggregate(total=Sum("awarded_marks"))["total"] or Decimal("0")
             attempt.status = AssessmentAttempt.Status.MARKED
             attempt.save(update_fields=["score", "status"])
+        record_audit_event(action="assessment.attempt.marked", actor=request.user, school=request.user.school, target=attempt, request=request)
         return Response({"id": attempt.id, "status": attempt.status, "score": attempt.score})
 
 
