@@ -105,9 +105,11 @@ class PasswordResetConfirmView(APIView):
     throttle_classes = [PasswordResetRateThrottle]
 
     def post(self, request):
-        uid = request.data.get("uid", "")
-        token = request.data.get("token", "")
+        uid = str(request.data.get("uid", ""))
+        token = str(request.data.get("token", ""))
         password = request.data.get("new_password", "")
+        if not isinstance(password, str):
+            password = ""
         try:
             user_id = force_str(urlsafe_base64_decode(uid))
             user = User.objects.get(pk=user_id, is_active=True)
@@ -115,13 +117,11 @@ class PasswordResetConfirmView(APIView):
             user = None
         if not user or not default_token_generator.check_token(user, token):
             return Response({"detail": "This password reset link is invalid or has expired."}, status=status.HTTP_400_BAD_REQUEST)
+        from django.core.exceptions import ValidationError
         try:
             password_validation.validate_password(password, user)
-        except Exception as exc:
-            from django.core.exceptions import ValidationError
-            if isinstance(exc, ValidationError):
-                return Response({"new_password": list(exc.messages)}, status=status.HTTP_400_BAD_REQUEST)
-            raise
+        except ValidationError as exc:
+            return Response({"new_password": list(exc.messages)}, status=status.HTTP_400_BAD_REQUEST)
         user.set_password(password)
         user.must_change_password = False
         user.save(update_fields=["password", "must_change_password"])
