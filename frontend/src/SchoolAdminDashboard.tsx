@@ -2,6 +2,7 @@ import { FormEvent, useCallback, useEffect, useMemo, useState } from "react";
 import { apiFetch, readApiError } from "./api";
 import ResourceLibraryPanel from "./ResourceLibraryPanel";
 import BillingPanel from "./BillingPanel";
+import SchoolCashbookPanel from "./SchoolCashbookPanel";
 import BillingNotifications from "./BillingNotifications";
 import LearningAnalytics from "./LearningAnalytics";
 import LearningTutor from "./LearningTutor";
@@ -109,6 +110,7 @@ export default function SchoolAdminDashboard({ user, onLogout }: { user: SchoolU
       </section>
       <BillingNotifications />
       <BillingPanel />
+      <SchoolCashbookPanel />
       <LearningAnalytics role="school_admin" />
       <LearningTutor />
       <ResourceLibraryPanel />
