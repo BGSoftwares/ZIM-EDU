@@ -52,7 +52,9 @@
 - [x] Invoice issuance with server-calculated totals and school-scoped visibility.
 - [x] Printable receipts gated by verified payment records and school ownership.
 - [x] Configurable feature entitlement checks for resource and assessment creation (opt-in rollout switch).
-- [ ] Learner-cap enforcement, auditable school partnership allocation ledger and frontend billing dashboard.
+- [x] Learner-cap enforcement on school student-account creation.
+- [x] School administrator billing dashboard for plan details and invoice history.
+- [ ] Auditable school partnership allocation ledger.
 
 ## Milestone 7 — Production readiness
 - [x] Container build definitions and a Docker Compose deployment baseline for PostgreSQL, Django/Gunicorn and the React/Nginx frontend.
