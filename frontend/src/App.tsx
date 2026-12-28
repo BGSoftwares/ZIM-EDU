@@ -9,6 +9,7 @@ import ParentDashboard from "./ParentDashboard";
 import PasswordRecoveryDialog from "./PasswordRecoveryDialog";
 import EmailVerificationPage from "./EmailVerificationPage";
 import ContentManagerDashboard from "./ContentManagerDashboard";
+import FinanceOfficerDashboard from "./FinanceOfficerDashboard";
 import { ArrowRight, BookOpen, BrainCircuit, ClipboardCheck, GraduationCap, Menu, PlayCircle, School, Sparkles, Users } from "lucide-react";
 
 const resources = [
@@ -62,6 +63,7 @@ function App() {
   const isStudent = storedUser && storedUser.role === "student";
   const isParent = storedUser && storedUser.role === "parent";
   const isContentManager = storedUser && storedUser.role === "content_manager";
+  const isFinanceOfficer = storedUser && storedUser.role === "finance_officer";
   const logout = async () => {
     try { await apiFetch("/auth/logout/", { method: "POST" }); }
     finally { setStoredUser(null); }
@@ -75,6 +77,7 @@ function App() {
   if (isStudent) return <StudentDashboard user={storedUser} onLogout={logout} />;
   if (isParent) return <ParentDashboard user={storedUser} onLogout={logout} />;
   if (isContentManager) return <ContentManagerDashboard user={storedUser} onLogout={logout} />;
+  if (isFinanceOfficer) return <FinanceOfficerDashboard user={storedUser} onLogout={logout} />;
   return (
     <div className="site-shell">
       <header className="topbar">
