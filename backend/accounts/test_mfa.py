@@ -110,6 +110,36 @@ class MfaApiTests(TestCase):
         self.assertFalse(self.user.mfa_enabled)
         self.assertEqual(self.user.mfa_secret_encrypted, "")
 
+    def test_pending_enrollment_secret_expires_after_ten_minutes(self):
+        from datetime import timedelta
+        from django.utils import timezone
+        self.client.force_login(self.user)
+        setup = self.client.post("/api/auth/mfa/setup/", {}, format="json")
+        self.assertEqual(setup.status_code, 200)
+        self.user.refresh_from_db()
+        self.user.mfa_pending_secret_created_at = timezone.now() - timedelta(minutes=11)
+        self.user.save(update_fields=["mfa_pending_secret_created_at"])
+        expired = self.client.post("/api/auth/mfa/enable/", {
+            "code": pyotp.TOTP(setup.data["secret"]).now(),
+        }, format="json")
+        self.assertEqual(expired.status_code, 400)
+        self.user.refresh_from_db()
+        self.assertFalse(self.user.mfa_enabled)
+        self.assertEqual(self.user.mfa_pending_secret_encrypted, "")
+
+    def test_password_change_invalidates_existing_mfa_challenge(self):
+        secret = pyotp.random_base32()
+        self.user.mfa_enabled = True
+        self.user.mfa_secret_encrypted = encrypt_totp_secret(secret)
+        self.user.save(update_fields=["mfa_enabled", "mfa_secret_encrypted"])
+        challenge = self.login().data["challenge_token"]
+        self.user.set_password("New-Strong-mfa-pass-456")
+        self.user.save(update_fields=["password"])
+        response = self.client.post("/api/auth/mfa/challenge/", {
+            "challenge_token": challenge, "code": pyotp.TOTP(secret).now(),
+        }, format="json")
+        self.assertEqual(response.status_code, 400)
+
     def test_invalid_challenge_is_rejected(self):
         response = self.client.post("/api/auth/mfa/challenge/", {
             "challenge_token": "invalid", "code": "123456",
