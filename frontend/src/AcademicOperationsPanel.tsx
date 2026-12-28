@@ -45,6 +45,18 @@ export default function AcademicOperationsPanel({role}:{role:Role}){
   try{const r=await apiFetch("/schools/academic/attendance/?class_group="+encodeURIComponent(id)+"&roster=1");if(!r.ok)throw new Error(await readApiError(r,"Unable to load class register."));const d=await r.json();const list=d.roster||[];setRoster(list);setMarks(Object.fromEntries(list.map((x:Roster)=>[x.student_id,"present"])));}
   catch(e){setError(e instanceof Error?e.message:"Unable to load class register.");}
  }
+ useEffect(()=>{
+  if(!classId||!roster.length||(role!=="school_admin"&&role!=="teacher"))return;
+  let active=true;
+  const params=new URLSearchParams({class_group:classId,from:attendance.session_date,to:attendance.session_date});
+  apiFetch("/schools/academic/attendance/?"+params.toString()).then(async response=>{
+   if(!response.ok)return;
+   const data=await response.json();
+   const existing=(data.sessions||[]).find((item:Register)=>item.period_label===attendance.period_label);
+   if(active&&existing)setMarks(Object.fromEntries(existing.records.map((item:{student_id:number;status:string})=>[item.student_id,item.status])));
+  }).catch(()=>{});
+  return()=>{active=false;};
+ },[classId,roster,attendance.session_date,attendance.period_label,role]);
  async function saveSlot(event:FormEvent<HTMLFormElement>){
   event.preventDefault();setSaving(true);setError("");setNotice("");
   try{const r=await apiFetch("/schools/academic/timetable/",{method:"POST",body:JSON.stringify(slot)});if(!r.ok)throw new Error(await readApiError(r,"Unable to save timetable slot."));setNotice("Timetable lesson saved.");await load();}
