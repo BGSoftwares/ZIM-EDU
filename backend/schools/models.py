@@ -39,3 +39,5 @@ class School(models.Model):
 from .academic_models import (AcademicYear, Term, Curriculum, EducationLevel, Grade, Subject, Topic, LearningObjective, ClassGroup, Enrollment, TeacherAllocation, ParentStudentLink)  # noqa: E402,F401
 
 from .resource_models import LearningResource  # noqa: E402,F401
+
+from .assessment_models import (Question, Assessment, AssessmentQuestion, AssessmentAttempt, AssessmentResponse)  # noqa: E402,F401
