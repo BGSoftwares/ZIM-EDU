@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { BookOpen, GraduationCap, LogOut, RefreshCw, ShieldCheck, Users } from "lucide-react";
 import { apiFetch, readApiError } from "./api";
 import ResourceCatalog from "./ResourceCatalog";
+import AssessmentWorkspace from "./AssessmentWorkspace";
 
 type StudentUser = { username: string; first_name?: string; last_name?: string; school_name?: string };
 type Subject = { name: string; teacher: string };
@@ -33,7 +34,7 @@ export default function StudentDashboard({ user, onLogout }: { user: StudentUser
       <section className="admin-stats"><article><span className="stat-icon"><GraduationCap/></span><small>Active class enrolments</small><strong>{loading ? "—" : enrolments.length}</strong><em>Your current class groups</em></article><article><span className="stat-icon amber"><BookOpen/></span><small>Subjects</small><strong>{loading ? "—" : subjects}</strong><em>Distinct subjects in your timetable</em></article><article><span className="stat-icon green"><Users/></span><small>Learning space</small><strong>{loading ? "—" : "Ready"}</strong><em>School-managed enrolments</em></article></section>
       <section className="admin-panel"><div className="panel-heading"><div><span className="eyebrow">MY ACADEMIC RECORD</span><h2>My classes and subjects</h2><p>Ask your school administrator if a class or subject is missing.</p></div><span className="result-count">{enrolments.length} classes</span></div>
         <div className="teacher-assignment-grid">{loading ? <p className="table-empty">Loading your classes…</p> : enrolments.length === 0 ? <p className="table-empty">You do not have an active class enrolment yet.</p> : enrolments.map(item => <article className="teacher-assignment-card" key={item.id}><div className="teacher-assignment-icon"><BookOpen size={19}/></div><div className="teacher-assignment-main"><span>{item.education_level} · {item.grade}</span><h3>{item.class_name}</h3><p>Academic year {item.academic_year}</p><div className="student-subject-list">{item.subjects.length ? item.subjects.map(subject => <span key={subject.name}>{subject.name}<small>{subject.teacher}</small></span>) : <span>Subjects have not yet been allocated.</span>}</div></div></article>)}</div>
-      </section><footer className="admin-footer">ZIM EDU Student Portal <span>Your academic information is private to your school account.</span></footer>
+      </section><AssessmentWorkspace role="student" /><footer className="admin-footer">ZIM EDU Student Portal <span>Your academic information is private to your school account.</span></footer>
     </main>
   </div>;
 }
