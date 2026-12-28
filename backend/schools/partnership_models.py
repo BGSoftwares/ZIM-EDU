@@ -46,7 +46,7 @@ class RevenueAllocation(models.Model):
             models.CheckConstraint(condition=Q(gross_amount__gt=0), name="allocation_gross_positive"),
             models.CheckConstraint(condition=Q(partner_amount__gte=0), name="allocation_partner_nonnegative"),
             models.CheckConstraint(condition=Q(platform_amount__gte=0), name="allocation_platform_nonnegative"),
-            models.CheckConstraint(condition=Q(partner_amount__add=F("platform_amount")) if False else Q(gross_amount=F("partner_amount") + F("platform_amount")), name="allocation_amounts_reconcile"),
+            models.CheckConstraint(condition=Q(gross_amount=F("partner_amount") + F("platform_amount")), name="allocation_amounts_reconcile"),
         ]
 
     def save(self, *args, **kwargs):
