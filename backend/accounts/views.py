@@ -57,14 +57,12 @@ class ChangePasswordView(APIView):
 
 
 import logging
-import os
 from django.conf import settings
 from django.contrib.auth import get_user_model, password_validation
 from django.contrib.auth.tokens import default_token_generator
 from django.core.mail import send_mail
 from django.utils.encoding import force_bytes, force_str
 from django.utils.http import urlsafe_base64_encode, urlsafe_base64_decode
-from rest_framework.throttling import AnonRateThrottle
 from .throttles import PasswordResetRateThrottle
 
 logger = logging.getLogger(__name__)
