@@ -5,7 +5,7 @@ from .views import (
     EmailVerificationResendView, EmailVerificationConfirmView,
     MfaChallengeView, MfaStatusView, MfaSetupView, MfaEnableView, MfaDisableView,
 )
-from .csrf import CsrfTokenView
+from .csrf import CsrfTokenView\nfrom .security_views import PlatformSecurityAuditView, PlatformAdminMfaResetView
 
 urlpatterns = [
     path("csrf/", CsrfTokenView.as_view(), name="csrf-token"),
@@ -19,7 +19,7 @@ urlpatterns = [
     path("mfa/status/", MfaStatusView.as_view(), name="mfa-status"),
     path("mfa/setup/", MfaSetupView.as_view(), name="mfa-setup"),
     path("mfa/enable/", MfaEnableView.as_view(), name="mfa-enable"),
-    path("mfa/disable/", MfaDisableView.as_view(), name="mfa-disable"),
+    path("mfa/disable/", MfaDisableView.as_view(), name="mfa-disable"),\n    path("platform/security/audit/", PlatformSecurityAuditView.as_view(), name="platform-security-audit"),\n    path("platform/security/mfa-reset/", PlatformAdminMfaResetView.as_view(), name="platform-admin-mfa-reset"),
     path("password-reset/request/", PasswordResetRequestView.as_view(), name="password-reset-request"),
     path("password-reset/confirm/", PasswordResetConfirmView.as_view(), name="password-reset-confirm"),
 ]
