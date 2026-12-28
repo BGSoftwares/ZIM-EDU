@@ -194,3 +194,42 @@
 .analytics-recent article strong{font:800 13px Manrope;color:var(--wine);white-space:nowrap}
 @media(max-width:760px){.analytics-stat-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.analytics-breakdowns{grid-template-columns:1fr}}
 @media(max-width:430px){.analytics-row{grid-template-columns:1fr auto}.analytics-row span{grid-column:1}.analytics-row strong{grid-column:2;grid-row:1/3}.analytics-filters label{width:100%}}
+
+/* AI learning tutor */
+.learning-tutor{margin-top:20px;overflow:hidden}
+.tutor-status{font-size:9px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:#7b5a20;background:#fbf4e4;border:1px solid #efe1c3;border-radius:30px;padding:7px 10px;white-space:nowrap}
+.tutor-layout{display:grid;grid-template-columns:245px minmax(0,1fr);border:1px solid #eee7eb;border-radius:10px;overflow:hidden;min-height:530px;margin-top:14px}
+.tutor-sidebar{padding:14px;background:#fbf9fa;border-right:1px solid #eee7eb;display:flex;flex-direction:column;gap:10px;min-width:0}
+.tutor-new{width:100%;justify-content:center}
+.tutor-sidebar label{display:grid;gap:5px;color:#756a72;font-size:10px;font-weight:700}
+.tutor-sidebar select{width:100%;border:1px solid #e7dfe3;border-radius:6px;background:#fff;padding:9px;color:#453943;font:11px 'DM Sans',sans-serif}
+.tutor-history-label{font-size:9px;font-weight:800;letter-spacing:.1em;color:#9a8d96;margin-top:12px}
+.tutor-history-item{display:grid;gap:4px;text-align:left;border:1px solid transparent;background:transparent;border-radius:7px;padding:9px;cursor:pointer;color:#514650;min-width:0}
+.tutor-history-item b{font-size:10px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tutor-history-item small{font-size:9px;color:#92858e;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tutor-history-item.active{background:#fff;border-color:#e9dfe5;color:var(--wine)}
+.tutor-empty-history{font-size:10px;color:#9a8d96;line-height:1.5}
+.tutor-chat{display:flex;flex-direction:column;min-width:0;background:#fff}
+.tutor-message-list{padding:18px;flex:1;min-height:360px;max-height:610px;overflow:auto;display:flex;flex-direction:column;gap:14px}
+.tutor-welcome{margin:auto;max-width:390px;text-align:center;padding:30px 12px}
+.tutor-welcome>span{font-size:30px;color:#b58a4a}
+.tutor-welcome h3{font:800 18px Manrope;color:#40353d;margin:10px 0}
+.tutor-welcome p{font-size:11px;color:#847982;line-height:1.6}
+.tutor-message{max-width:92%;padding:12px 14px;border:1px solid #eee8eb;border-radius:10px;background:#fcfafb;align-self:flex-start;min-width:0}
+.tutor-message.user{background:#f5f0f3;border-color:#e9dfe5;align-self:flex-end}
+.tutor-message-role{font-size:8px;letter-spacing:.1em;font-weight:900;color:#947f8b;margin-bottom:7px}
+.tutor-message-content{font-size:12px;line-height:1.7;color:#40353d;white-space:pre-wrap;overflow-wrap:anywhere}
+.tutor-sources{border-top:1px solid #e8e0e4;margin-top:12px;padding-top:9px;display:grid;gap:8px}
+.tutor-sources>b{font-size:9px;color:#725767}
+.tutor-source{border-left:2px solid #b9a0b0;padding-left:8px;display:grid;gap:3px}
+.tutor-source strong{font-size:9px;color:#4e3d49}
+.tutor-source small{font-size:8px;color:#91858c}
+.tutor-source p{font-size:9px;color:#766b72;line-height:1.5;margin:0}
+.tutor-thinking{align-self:flex-start;font-size:10px;color:#8a7b85;background:#faf7f9;padding:9px 12px;border-radius:8px}
+.tutor-composer{border-top:1px solid #eee7eb;padding:12px;display:grid;gap:9px}
+.tutor-composer textarea{resize:vertical;width:100%;border:1px solid #e7dfe3;border-radius:8px;padding:11px;font:12px 'DM Sans',sans-serif;color:#433740;outline-color:#9a718a}
+.tutor-composer>div{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.tutor-composer small{font-size:9px;color:#938791;line-height:1.45;max-width:65%}
+.tutor-composer button{white-space:nowrap}
+@media(max-width:760px){.tutor-layout{grid-template-columns:1fr}.tutor-sidebar{border-right:0;border-bottom:1px solid #eee7eb}.tutor-sidebar label{max-width:100%}.tutor-history-item{max-width:100%}.tutor-message{max-width:100%}}
+@media(max-width:440px){.tutor-composer>div{align-items:stretch;flex-direction:column}.tutor-composer small{max-width:100%}.tutor-composer button{width:100%;justify-content:center}.tutor-message-list{padding:12px}}
