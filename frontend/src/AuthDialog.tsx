@@ -124,7 +124,7 @@ export default function AuthDialog({ mode, onClose, onModeChange, onAuthenticate
               <label>Password<div className="password-field"><input name={mode === "login" ? "password" : "admin_password"} type={showPassword ? "text" : "password"} required minLength={mode === "login" ? 1 : 10} autoComplete={mode === "login" ? "current-password" : "new-password"} placeholder={mode === "login" ? "Your password" : "At least 10 characters"}/><button type="button" onClick={() => setShowPassword(!showPassword)} aria-label={showPassword ? "Hide password" : "Show password"}>{showPassword ? <EyeOff size={17}/> : <Eye size={17}/>}</button></div></label>
               {mode === "login" && <button className="auth-forgot-link" type="button" onClick={onForgotPassword}>Forgot password?</button>}
               {error && <p className="auth-error" role="alert">{error}</p>}
-              {mode === "login" && error.toLowerCase().includes("verify your email") && (
+              {mode === "login" && (error.toLowerCase().includes("verify your email") || showVerificationResend || Boolean(verificationNotice)) && (
                 <div className="auth-verification-resend">
                   {!showVerificationResend ? <button className="auth-forgot-link" type="button" onClick={() => setShowVerificationResend(true)}>Resend verification email</button> : <>
                     <label>Email address<input type="email" value={verificationEmail} onChange={event => setVerificationEmail(event.target.value)} required placeholder="you@example.com"/></label>
