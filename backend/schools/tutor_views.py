@@ -48,6 +48,8 @@ def _message_payload(message, user):
         "chunk", "chunk__resource", "chunk__resource__subject"
     ).all():
         chunk = link.chunk
+        if chunk is None:
+            continue
         resource = chunk.resource
         if resource.id not in allowed_ids or resource.status != "published":
             continue
