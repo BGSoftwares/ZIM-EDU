@@ -1,4 +1,5 @@
 from django.conf import settings
+from django.core.exceptions import ValidationError
 from django.db import models
 from django.db.models import Q
 
@@ -32,7 +33,7 @@ class ReportCard(models.Model):
 
     def clean(self):
         if self.class_group_id and self.school_id and self.class_group.school_id != self.school_id:
-            raise models.ValidationError({"class_group": "Class must belong to this school."})
+            raise ValidationError({"class_group": "Class must belong to this school."})
         if self.term_id and self.academic_year_id and self.term.academic_year_id != self.academic_year_id:
             raise models.ValidationError({"term": "Term must belong to the selected academic year."})
         if self.student_id and self.class_group_id:
