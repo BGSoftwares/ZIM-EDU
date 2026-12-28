@@ -34,6 +34,8 @@ def resource_manager(user):
 
 
 def resource_payload(item):
+    # Internal tutor indexing diagnostics stay server-side. They can contain
+    # operational details and are not required by any learner-facing workflow.
     return {
         "id": item.id,
         "title": item.title,
@@ -50,8 +52,6 @@ def resource_payload(item):
         "status": item.status,
         "review_note": item.review_note,
         "download_count": item.download_count,
-        "tutor_index_status": item.tutor_index_status,
-        "tutor_index_error": item.tutor_index_error,
         "uploaded_by": item.uploaded_by.get_full_name() or item.uploaded_by.username,
         "created_at": item.created_at,
     }
