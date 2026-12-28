@@ -53,3 +53,12 @@ The entitlement switch is a backend setting, not a Vite variable. Do not put it,
 - A submission remains pending. A platform administrator must compare the reference against the EcoCash account statement and then use the platform dashboard payment-verification queue or protected verification endpoint. Verification records the reviewing administrator and timestamp and marks the invoice paid atomically.
 - A submitted SMS/reference alone is not proof of cleared funds. Do not issue a receipt or activate a paid subscription before manual verification.
 - This is a manual transfer workflow, not an EcoCash API integration. Do not describe it as automatic confirmation.
+
+
+## Finance reporting and subscription renewal monitoring (Phase 13)
+
+The read-only finance report is available at `GET /api/schools/billing/reports/finance/`. Platform administrators can optionally filter by `?school=<school-id>`; school administrators are always restricted to their own school. Optional `from=YYYY-MM-DD` and `to=YYYY-MM-DD` filters apply to invoice and payment creation dates. The response groups invoice and payment totals by currency; it also includes recent payment activity (including verifier identity) and outstanding invoices. Amounts in different currencies are never combined.
+
+The platform-only renewal watchlist is available at `GET /api/schools/billing/subscriptions/renewal-watch/?days=30`. The window is limited to 1–90 days and includes active, trialing and past-due subscriptions with an end date in the selected window. Already expired subscriptions are flagged. This endpoint is deliberately read-only: it does not silently renew, extend or change subscription status. Renewal communication and scheduled expiry processing require an explicitly configured notification provider and operational scheduler.
+
+The finance report is an operational reconciliation aid, not a bank statement or audited accounting ledger. A payment counts as received only when its server-side payment record is in the succeeded state. Pending references are displayed separately and must not be treated as revenue received.
