@@ -78,6 +78,40 @@ class EmailVerificationApiTests(TestCase):
         )
         self.assertEqual(replay.status_code, 200)
 
+    def test_school_registration_creates_unverified_pending_admin_and_sends_email(self):
+        response = self.client.post("/api/schools/register/", {
+            "school_name": "New Verified School",
+            "contact_email": "office@newverified.test",
+            "admin_first_name": "Admin",
+            "admin_last_name": "User",
+            "admin_email": "admin@newverified.test",
+            "admin_username": "newverifiedadmin",
+            "admin_password": "Strong-verify-pass-123",
+        }, format="json")
+        self.assertEqual(response.status_code, 201)
+        admin = User.objects.get(username="newverifiedadmin")
+        self.assertFalse(admin.email_verified)
+        self.assertFalse(admin.is_active)
+        self.assertEqual(len(mail.outbox), 1)
+
+    def test_school_member_creation_requires_email_verification(self):
+        admin = User.objects.create_user(
+            username="schooladminverify", email="schooladmin@verification.test",
+            password="Strong-verify-pass-123", school=self.school,
+            role=User.Role.SCHOOL_ADMIN,
+        )
+        self.client.force_authenticate(admin)
+        response = self.client.post("/api/schools/members/", {
+            "username": "newverifiedteacher", "email": "teacher@verification.test",
+            "first_name": "New", "last_name": "Teacher",
+            "role": User.Role.TEACHER, "password": "Strong-verify-pass-123",
+        }, format="json")
+        self.assertEqual(response.status_code, 201)
+        member = User.objects.get(username="newverifiedteacher")
+        self.assertFalse(member.email_verified)
+        self.assertTrue(member.is_active)
+        self.assertEqual(len(mail.outbox), 1)
+
     def test_invalid_token_is_rejected(self):
         response = self.client.post(
             "/api/auth/email-verification/confirm/",
