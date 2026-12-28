@@ -125,7 +125,10 @@ class MfaStatusView(APIView):
     permission_classes = [permissions.IsAuthenticated]
 
     def get(self, request):
-        return Response({"enabled": request.user.mfa_enabled})
+        return Response({
+            "enabled": request.user.mfa_enabled,
+            "required": bool(getattr(settings, "ZIMEDU_REQUIRE_PLATFORM_ADMIN_MFA", False) and request.user.is_platform_admin),
+        })
 
 
 class MfaSetupView(APIView):
