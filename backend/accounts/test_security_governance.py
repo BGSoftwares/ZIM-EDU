@@ -10,6 +10,7 @@ User = get_user_model()
 
 class PlatformSecurityGovernanceTests(TestCase):
     def setUp(self):
+        cache.clear()
         self.primary = User.objects.create_superuser(
             username="primary-root", email="root@example.test", password="Strong-root-pass-123"
         )
