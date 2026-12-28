@@ -36,7 +36,7 @@
 ## Milestone 4 — Assessments and analytics
 - [x] School-scoped question bank and assessment builder.
 - [x] Automatic objective marking and teacher-marked written responses.
-- [ ] Learner progress and teacher/class analytics.
+- [x] Role-scoped learner progress, subject/class summaries and pass-rate analytics.
 - [x] Parent access to linked learner assessment result summaries.
 
 ## Milestone 5 — AI learning assistant
