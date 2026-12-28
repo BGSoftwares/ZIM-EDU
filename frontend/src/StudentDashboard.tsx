@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { BookOpen, GraduationCap, LogOut, RefreshCw, ShieldCheck, Users } from "lucide-react";
 import { apiFetch, readApiError } from "./api";
+import ResourceCatalog from "./ResourceCatalog";
 
 type StudentUser = { username: string; first_name?: string; last_name?: string; school_name?: string };
 type Subject = { name: string; teacher: string };

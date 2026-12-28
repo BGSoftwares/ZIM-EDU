@@ -10,7 +10,7 @@
 - [x] Custom user model and role model.
 - [x] School registration with pending approval lifecycle.
 - [x] Platform administrator school approval, suspension and rejection.
-- [x] Token login, logout, current-user profile and password change.
+- [x] HttpOnly session login, logout, current-user profile and password change.
 - [x] School-scoped member creation and listing.
 - [x] Initial school membership isolation tests.
 - [x] Audit events for school lifecycle and member creation.
@@ -26,10 +26,11 @@
 - [x] Tenant-scoped API permissions, relationship validation and academic configuration tests.
 
 ## Milestone 3 — Learning resources
-- [ ] Resource metadata, upload workflow and moderation.
-- [ ] Textbooks, notes, authorised past papers and marking guides.
-- [ ] Video resources, flashcards and worked examples.
-- [ ] Download entitlements and low-bandwidth support.
+- [x] School-scoped resource metadata, private file upload workflow and moderation queue.
+- [x] Textbooks, notes, authorised past papers and marking guides as moderated resource categories.
+- [x] Authenticated downloads with school, class-enrolment and linked-parent access checks.
+- [ ] Video playback, interactive flashcards and worked-example experiences.
+- [ ] Fine-grained download entitlements, resumable downloads and low-bandwidth optimisation.
 
 ## Milestone 4 — Assessments and analytics
 - [ ] Question bank and assessment builder.

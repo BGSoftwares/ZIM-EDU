@@ -1,5 +1,5 @@
 from django.contrib import admin
-from .models import School
+from .models import School, LearningResource
 from .academic_models import (
     AcademicYear, Term, Curriculum, EducationLevel, Grade, Subject, Topic,
     LearningObjective, ClassGroup, Enrollment, TeacherAllocation, ParentStudentLink,
@@ -19,3 +19,11 @@ for model in (
     LearningObjective, ClassGroup, Enrollment, TeacherAllocation, ParentStudentLink,
 ):
     admin.site.register(model)
+
+
+@admin.register(LearningResource)
+class LearningResourceAdmin(admin.ModelAdmin):
+    list_display = ("title", "school", "category", "status", "uploaded_by", "created_at")
+    list_filter = ("status", "category", "school")
+    search_fields = ("title", "description", "original_filename", "school__name")
+    readonly_fields = ("file_size", "content_type", "download_count", "created_at", "updated_at", "reviewed_at")

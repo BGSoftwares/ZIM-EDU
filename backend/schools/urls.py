@@ -1,6 +1,7 @@
 from django.urls import include, path
 from rest_framework.routers import DefaultRouter
 from .views import SchoolRegistrationView, PlatformSchoolListView, PlatformSchoolApprovalView, SchoolMembersView
+from .resource_views import LearningResourceListCreateView, LearningResourceReviewView, LearningResourceDownloadView
 from .academic_views import (
     TeacherOverviewView, StudentOverviewView, ParentOverviewView,
     AcademicYearViewSet, TermViewSet, CurriculumViewSet, EducationLevelViewSet,
@@ -30,5 +31,8 @@ urlpatterns = [
     path("academic/teacher-overview/", TeacherOverviewView.as_view(), name="teacher-overview"),
     path("academic/student-overview/", StudentOverviewView.as_view(), name="student-overview"),
     path("academic/parent-overview/", ParentOverviewView.as_view(), name="parent-overview"),
+    path("resources/", LearningResourceListCreateView.as_view(), name="learning-resources"),
+    path("resources/<int:resource_id>/review/", LearningResourceReviewView.as_view(), name="learning-resource-review"),
+    path("resources/<int:resource_id>/download/", LearningResourceDownloadView.as_view(), name="learning-resource-download"),
     path("academic/", include(router.urls)),
 ]
