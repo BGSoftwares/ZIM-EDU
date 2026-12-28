@@ -20,7 +20,7 @@ export default function LearningAnalytics({ role }: { role: Role }) {
       const params = new URLSearchParams();
       if (classId) params.set("class_group", classId);
       if (subjectId) params.set("subject", subjectId);
-      const response = await apiFetch("/schools/assessments/analytics/" + (params.size ? "?" + params.toString() : ""));
+      const response = await apiFetch("/schools/assessments/analytics/" + (params.toString() ? "?" + params.toString() : ""));
       if (!response.ok) throw new Error(await readApiError(response, "Unable to load learner progress analytics."));
       setData(await response.json() as AnalyticsData);
     } catch (err) { setError(err instanceof Error ? err.message : "Unable to load learner progress analytics."); }
