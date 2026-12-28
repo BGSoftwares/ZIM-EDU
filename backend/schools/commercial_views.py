@@ -47,6 +47,90 @@ class PaymentRecordSerializer(serializers.ModelSerializer):
         read_only_fields = fields
 
 
+
+class SchoolEntitlementsView(APIView):
+    permission_classes = [IsApprovedSchoolMember]
+
+    def get(self, request):
+        from django.conf import settings
+        from .entitlements import current_subscription
+
+        subscription = current_subscription(request.user.school_id)
+        enforcement = bool(getattr(settings, "BILLING_ENFORCEMENT_ENABLED", False))
+        if subscription is None:
+            return Response({
+                "enforcement_enabled": enforcement,
+                "subscription_status": "required" if enforcement else "not_assigned",
+                "plan": None, "features": [], "max_students": None,
+            })
+        return Response({
+            "enforcement_enabled": enforcement,
+            "subscription_status": subscription.status,
+            "plan": {
+                "code": subscription.plan.code,
+                "name": subscription.plan.name,
+                "currency": subscription.plan.currency,
+                "billing_interval": subscription.plan.billing_interval,
+                "max_students": subscription.plan.max_students,
+            },
+            "features": subscription.plan.features,
+            "max_students": subscription.plan.max_students,
+            "starts_at": subscription.starts_at,
+            "ends_at": subscription.ends_at,
+        })
+
+
+class InvoiceReceiptView(APIView):
+    permission_classes = [IsApprovedSchoolMember]
+
+    def get(self, request, invoice_id):
+        from django.http import HttpResponse
+        from django.utils.html import escape
+        from .commercial_models import SchoolInvoice, PaymentRecord
+
+        invoice = SchoolInvoice.objects.filter(
+            pk=invoice_id, school_id=request.user.school_id
+        ).select_related("school").first()
+        if invoice is None:
+            return Response({"detail": "Invoice not found."}, status=404)
+        if invoice.status != SchoolInvoice.Status.PAID:
+            return Response({"detail": "A receipt is available only after the invoice is paid."}, status=409)
+        payments = PaymentRecord.objects.filter(
+            invoice=invoice, status=PaymentRecord.Status.SUCCEEDED,
+            verified_at__isnull=False,
+        )
+        if not payments.exists():
+            return Response({"detail": "Verified payment evidence is not available for this invoice."}, status=409)
+        rows = "".join(
+            "<tr><td>{}</td><td>{}</td><td>{} {:.2f}</td><td>{}</td></tr>".format(
+                escape(payment.provider), escape(payment.provider_reference),
+                escape(payment.currency), payment.amount,
+                escape(payment.verified_at.isoformat()),
+            )
+            for payment in payments
+        )
+        html = """<!doctype html><html lang="en"><head><meta charset="utf-8">
+        <meta name="viewport" content="width=device-width,initial-scale=1">
+        <title>Receipt {number}</title><style>
+        body{{font:16px Arial,sans-serif;max-width:760px;margin:40px auto;padding:0 20px;color:#172033}}
+        table{{width:100%;border-collapse:collapse;margin-top:24px}}td,th{{padding:10px;border-bottom:1px solid #ddd;text-align:left}}
+        .total{{font-size:1.3rem;font-weight:bold}}@media print{{button{{display:none}}body{{margin:0}}}}
+        </style></head><body><h1>ZIM EDU</h1><p>Official payment receipt</p>
+        <h2>{number}</h2><p>{school}</p><p>Issued: {issued}</p>
+        <p class="total">Paid: {currency} {total:.2f}</p><h3>Verified payment(s)</h3>
+        <table><thead><tr><th>Provider</th><th>Reference</th><th>Amount</th><th>Verified</th></tr></thead>
+        <tbody>{rows}</tbody></table><p>Generated from verified server-side payment records.</p>
+        <button onclick="window.print()">Print / Save as PDF</button></body></html>""".format(
+            number=escape(invoice.number), school=escape(invoice.school.name),
+            issued=escape(invoice.issued_at.isoformat() if invoice.issued_at else "—"),
+            currency=escape(invoice.currency), total=invoice.total, rows=rows,
+        )
+        response = HttpResponse(html, content_type="text/html; charset=utf-8")
+        response["Cache-Control"] = "private, no-store"
+        response["X-Content-Type-Options"] = "nosniff"
+        return response
+
+
 class SubscriptionPlanListCreateView(APIView):
     permission_classes = [IsAuthenticated]
 
