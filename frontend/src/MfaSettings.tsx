@@ -1,5 +1,5 @@
 import { FormEvent, useEffect, useState } from "react";
-import { CheckCircle2, Copy, KeyRound, LoaderCircle, ShieldCheck } from "lucide-react";
+import { CheckCircle2, Copy, KeyRound, ShieldCheck } from "lucide-react";
 import { apiFetch, readApiError } from "./api";
 
 export default function MfaSettings() {
