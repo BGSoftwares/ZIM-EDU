@@ -5,6 +5,7 @@ import ResourceCatalog from "./ResourceCatalog";
 import AssessmentWorkspace from "./AssessmentWorkspace";
 import LearningAnalytics from "./LearningAnalytics";
 import LearningTutor from "./LearningTutor";
+import MfaSettings from "./MfaSettings";
 
 type StudentUser = { username: string; first_name?: string; last_name?: string; school_name?: string };
 type Subject = { name: string; teacher: string };
@@ -29,7 +30,7 @@ export default function StudentDashboard({ user, onLogout }: { user: StudentUser
   const name = [user.first_name, user.last_name].filter(Boolean).join(" ") || user.username;
   return <div className="admin-shell">
     <aside className="admin-sidebar"><a className="brand" href="#"><span className="brand-mark">Z</span><span>ZIM <b>EDU</b><small>STUDENT PORTAL</small></span></a><div className="admin-nav-label">MY LEARNING</div><a className="admin-nav active"><BookOpen size={17}/> My classes</a><div className="admin-sidebar-bottom"><div className="admin-avatar">{name.slice(0,1).toUpperCase()}</div><div><b>{name}</b><small>Student</small></div><button title="Sign out" onClick={onLogout}><LogOut size={17}/></button></div></aside>
-    <main className="admin-main">
+    <main className="admin-main"><MfaSettings />
       <header className="admin-topbar"><div><span className="eyebrow">ZIM EDU / STUDENT</span><h1>{user.school_name || "My learning space"}</h1></div><div className="admin-top-actions"><span className="admin-secure"><ShieldCheck size={15}/> Private learner account</span><button className="admin-refresh" onClick={() => void load()}><RefreshCw size={16}/> Refresh</button></div></header>
       <section className="admin-welcome"><div><span className="eyebrow light">YOUR LEARNING JOURNEY</span><h2>Welcome, {name}.</h2><p>Your classes and subjects for the current school year.</p></div><div className="welcome-icon"><GraduationCap size={38}/></div></section>
       {error && <div className="admin-error" role="alert">{error}</div>}
