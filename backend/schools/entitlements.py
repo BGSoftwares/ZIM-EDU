@@ -49,9 +49,12 @@ def learner_limit_error(school_id, current_count):
     if not getattr(settings, "BILLING_ENFORCEMENT_ENABLED", False):
         return None
     from rest_framework.response import Response
+    blocked = entitlement_error(school_id, "students")
+    if blocked:
+        return blocked
     subscription = current_subscription(school_id)
     if subscription is None:
-        return entitlement_error(school_id, "students")
+        return None
     limit = subscription.plan.max_students
     if limit is not None and current_count >= limit:
         return Response(
