@@ -144,3 +144,6 @@ AI_MODEL = os.getenv("AI_MODEL", "").strip()
 # Enable only when the upstream proxy overwrites X-Forwarded-Proto.
 if os.getenv("DJANGO_TRUST_X_FORWARDED_PROTO", "false").lower() == "true":
     SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
+
+# Billing enforcement stays opt-in until subscriptions are assigned to existing schools.
+BILLING_ENFORCEMENT_ENABLED = os.getenv("BILLING_ENFORCEMENT_ENABLED", "false").lower() == "true"
