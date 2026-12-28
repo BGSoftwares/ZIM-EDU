@@ -306,3 +306,12 @@ class LearningResourceApiTests(TestCase):
         foreign_student = User.objects.create_user(username="foreignresource", email="foreign@other-resource.test", password="Strong-student-pass-123", role=User.Role.STUDENT, school=self.other_school)
         self.client.force_authenticate(foreign_student)
         self.assertEqual(self.client.get(f"/api/schools/resources/{resource_id}/download/").status_code, 404)
+
+    def test_file_extension_with_mismatched_content_is_rejected(self):
+        self.client.force_authenticate(self.admin)
+        response = self.client.post("/api/schools/resources/", {
+            "title": "Fake PDF", "category": "notes",
+            "file": SimpleUploadedFile("fake.pdf", b"this is not a PDF", content_type="application/pdf"),
+        }, format="multipart")
+        self.assertEqual(response.status_code, 400)
+        self.assertFalse(LearningResource.objects.exists())
