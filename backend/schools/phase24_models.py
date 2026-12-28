@@ -18,7 +18,7 @@ class LearnerProgressionDecision(models.Model):
 
     class Meta:
         ordering = ["-created_at"]
-        indexes = [models.Index(fields=["school", "decision", "effective_on"])]
+        indexes = [models.Index(fields=["school", "decision", "effective_on"], name="school_prog_decision_idx")]
 
     def __str__(self):
         return f"{self.get_decision_display()} — enrolment {self.source_enrollment_id}"
