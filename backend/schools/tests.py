@@ -144,3 +144,38 @@ class AcademicConfigurationApiTests(TestCase):
             "name": "Blocked", "code": "blocked", "pathway": "zimsec",
         }, format="json")
         self.assertEqual(response.status_code, 403)
+
+
+class TeacherOverviewApiTests(TestCase):
+    def setUp(self):
+        from datetime import date
+        from .academic_models import AcademicYear, Curriculum, EducationLevel, Grade, Subject, ClassGroup, TeacherAllocation, Enrollment
+        self.AcademicYear = AcademicYear
+        self.ClassGroup = ClassGroup
+        self.TeacherAllocation = TeacherAllocation
+        self.Enrollment = Enrollment
+        self.client = APIClient()
+        self.school = School.objects.create(name="Teacher Overview School", slug="teacher-overview", contact_email="office@teacher.test", status=School.Status.APPROVED)
+        self.teacher = User.objects.create_user(username="overviewteacher", email="teacher@teacher.test", password="Strong-teacher-pass-123", role=User.Role.TEACHER, school=self.school)
+        self.student = User.objects.create_user(username="overviewstudent", email="learner@teacher.test", password="Strong-student-pass-123", role=User.Role.STUDENT, school=self.school)
+        year = AcademicYear.objects.create(school=self.school, name="2027", start_date=date(2027, 1, 1), end_date=date(2027, 12, 31), is_current=True)
+        curriculum = Curriculum.objects.create(school=self.school, name="ZIMSEC", code="zimsec", pathway="zimsec")
+        level = EducationLevel.objects.create(school=self.school, curriculum=curriculum, name="O Level")
+        grade = Grade.objects.create(school=self.school, level=level, name="Form 4")
+        subject = Subject.objects.create(school=self.school, curriculum=curriculum, name="Computer Science")
+        group = ClassGroup.objects.create(school=self.school, academic_year=year, grade=grade, name="Form 4A")
+        TeacherAllocation.objects.create(school=self.school, teacher=self.teacher, class_group=group, subject=subject)
+        Enrollment.objects.create(school=self.school, student=self.student, class_group=group, enrolled_on=date(2027, 1, 12))
+
+    def test_teacher_receives_only_assigned_classes_and_active_counts(self):
+        self.client.force_authenticate(self.teacher)
+        response = self.client.get("/api/schools/academic/teacher-overview/")
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.data["assignment_count"], 1)
+        self.assertEqual(response.data["assignments"][0]["subject"], "Computer Science")
+        self.assertEqual(response.data["assignments"][0]["active_students"], 1)
+
+    def test_non_teacher_cannot_access_teacher_overview(self):
+        self.client.force_authenticate(self.student)
+        response = self.client.get("/api/schools/academic/teacher-overview/")
+        self.assertEqual(response.status_code, 403)
