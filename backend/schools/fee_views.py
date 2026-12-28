@@ -12,7 +12,7 @@ from rest_framework.views import APIView
 from accounts.audit import record_audit_event
 from accounts.permissions import IsApprovedSchoolMember
 from .accounting_models import SchoolCashbookEntry
-from .academic_models import Enrollment, ParentStudentLink
+from .academic_models import AcademicYear, Term, ClassGroup, Enrollment, ParentStudentLink
 from .fee_models import FeeSchedule, FeeScheduleItem, LearnerFeeInvoice, LearnerFeeInvoiceItem, LearnerFeePayment
 from .models import School
 
@@ -63,10 +63,10 @@ class FeeScheduleView(APIView):
             return Response({"detail": "Only the school administrator can create fee schedules."}, status=403)
         try:
             year_id, term_id, class_id = int(request.data["academic_year"]), int(request.data["term"]), int(request.data["class_group"])
-            year = user.school.academic_years.get(pk=year_id)
-            term = user.school.terms.get(pk=term_id, academic_year=year)
-            class_group = user.school.class_groups.get(pk=class_id, academic_year=year)
-        except (KeyError, ValueError, TypeError, School.DoesNotExist, Exception) as exc:
+            year = AcademicYear.objects.get(pk=year_id, school=user.school)
+            term = Term.objects.get(pk=term_id, school=user.school, academic_year=year)
+            class_group = ClassGroup.objects.get(pk=class_id, school=user.school, academic_year=year)
+        except (KeyError, ValueError, TypeError, AcademicYear.DoesNotExist, Term.DoesNotExist, ClassGroup.DoesNotExist):
             return Response({"detail": "Select an academic year, matching term and class belonging to your school."}, status=400)
         name = str(request.data.get("name", "")).strip()[:140]
         currency = str(request.data.get("currency", "USD")).strip().upper()
@@ -150,9 +150,10 @@ class FeeInvoiceView(APIView):
 class LearnerFeePaymentView(APIView):
     permission_classes = [IsApprovedSchoolMember]
 
+    @transaction.atomic
     def post(self, request, invoice_id):
         user = request.user
-        invoice = LearnerFeeInvoice.objects.filter(pk=invoice_id, school_id=user.school_id).first()
+        invoice = LearnerFeeInvoice.objects.select_for_update().filter(pk=invoice_id, school_id=user.school_id).first()
         if not invoice:
             return Response({"detail": "Invoice not found."}, status=404)
         linked = user.role == "parent" and ParentStudentLink.objects.filter(school_id=user.school_id, parent=user, student=invoice.student).exists()
