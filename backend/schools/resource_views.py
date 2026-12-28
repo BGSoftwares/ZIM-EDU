@@ -327,7 +327,7 @@ class LearningResourceReviewView(APIView):
         AuditEvent.objects.create(
             actor=user,
             school=user.school,
-            action=f"resource.{decision}d" if decision != "reject" else "resource.rejected",
+            action={"publish": "resource.published", "reject": "resource.rejected", "archive": "resource.archived"}[decision],
             target_type="LearningResource",
             target_id=str(item.id),
             metadata={"note": note},
