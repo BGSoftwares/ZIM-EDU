@@ -18,6 +18,10 @@ class User(AbstractUser):
     school = models.ForeignKey("schools.School", null=True, blank=True, on_delete=models.PROTECT, related_name="members")
     phone_number = models.CharField(max_length=32, blank=True)
     must_change_password = models.BooleanField(default=False)
+    mfa_enabled = models.BooleanField(default=False)
+    mfa_secret_encrypted = models.TextField(blank=True, default="")
+    mfa_pending_secret_encrypted = models.TextField(blank=True, default="")
+    mfa_recovery_codes = models.JSONField(blank=True, default=list)
 
     def save(self, *args, **kwargs):
         if self.is_superuser:
