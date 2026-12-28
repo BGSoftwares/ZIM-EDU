@@ -150,6 +150,41 @@ class CommercialOperationsApiTests(TestCase):
         response = self.client.get(f"/api/schools/billing/invoices/{invoice.id}/receipt/")
         self.assertEqual(response.status_code, 404)
 
+
+    @override_settings(BILLING_ENFORCEMENT_ENABLED=True)
+    def test_learner_cap_blocks_new_student_accounts(self):
+        self.plan.max_students = 1
+        self.plan.save(update_fields=["max_students"])
+        SchoolSubscription.objects.create(
+            school=self.school, plan=self.plan, status=SchoolSubscription.Status.ACTIVE,
+        )
+        User.objects.create_user(
+            username="existinglearner", email="learner@example.test",
+            password="Strong-learner-pass-123", role=User.Role.STUDENT, school=self.school,
+        )
+        self.client.force_authenticate(self.school_admin)
+        response = self.client.post("/api/schools/members/", {
+            "username": "newlearner", "email": "newlearner@example.test",
+            "password": "Strong-newlearner-pass-123", "role": "student",
+            "first_name": "New", "last_name": "Learner",
+        }, format="json")
+        self.assertEqual(response.status_code, 403)
+        self.assertEqual(response.data["code"], "learner_limit_reached")
+
+    def test_only_school_admin_can_view_payment_receipts(self):
+        invoice = SchoolInvoice.objects.create(
+            school=self.school, number="ZEDU-RECEIPT-003", currency="USD",
+            subtotal=Decimal("15.00"), tax=Decimal("0.00"), total=Decimal("15.00"),
+            status=SchoolInvoice.Status.PAID,
+        )
+        teacher = User.objects.create_user(
+            username="billingteacher", email="billingteacher@example.test",
+            password="Strong-teacher-pass-123", role=User.Role.TEACHER, school=self.school,
+        )
+        self.client.force_authenticate(teacher)
+        response = self.client.get(f"/api/schools/billing/invoices/{invoice.id}/receipt/")
+        self.assertEqual(response.status_code, 403)
+
     def test_platform_admin_cannot_assign_subscription_to_unapproved_school(self):
         pending = School.objects.create(
             name="Pending Billing School", slug="pending-billing-school",
