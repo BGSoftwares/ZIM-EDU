@@ -104,7 +104,7 @@ class LearnerTransitionView(APIView):
                         enrolled_on=effective_on, status=Enrollment.Status.ACTIVE,
                     )
                 record_audit_event(
-                    action=f"academic.learners_{action}d",
+                    action="academic.learners_promoted" if action == "promote" else "academic.learners_transferred",
                     actor=user, school=user.school, target=target,
                     metadata={
                         "source_class_id": source.id, "target_class_id": target.id,
