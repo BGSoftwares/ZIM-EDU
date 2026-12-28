@@ -297,6 +297,24 @@ class CommercialOperationsApiTests(TestCase):
         self.assertEqual(invoice.status, SchoolInvoice.Status.ISSUED)
         self.assertIsNone(invoice.paid_at)
 
+
+    def test_platform_admin_can_list_pending_ecocash_payments_for_review(self):
+        invoice = SchoolInvoice.objects.create(
+            school=self.school, number="ZEDU-EC-QUEUE", currency="USD",
+            subtotal=Decimal("19.00"), tax=Decimal("0.00"), total=Decimal("19.00"),
+            status=SchoolInvoice.Status.ISSUED,
+        )
+        PaymentRecord.objects.create(
+            invoice=invoice, provider="ecocash", provider_reference="ECQ123456",
+            amount=invoice.total, currency=invoice.currency,
+        )
+        self.client.force_authenticate(self.platform_admin)
+        response = self.client.get("/api/schools/billing/payments/pending/")
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(len(response.data), 1)
+        self.assertEqual(response.data[0]["school_name"], self.school.name)
+        self.assertEqual(response.data[0]["provider_reference"], "ECQ123456")
+
     def test_platform_admin_cannot_assign_subscription_to_unapproved_school(self):
         pending = School.objects.create(
             name="Pending Billing School", slug="pending-billing-school",
