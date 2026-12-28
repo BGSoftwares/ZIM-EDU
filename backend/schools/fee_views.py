@@ -5,6 +5,7 @@ from django.db import IntegrityError, transaction
 from django.db.models import Sum
 from django.http import HttpResponse
 from django.utils import timezone
+from django.utils.dateparse import parse_date
 from django.utils.html import escape
 from rest_framework.response import Response
 from rest_framework.views import APIView
@@ -127,7 +128,6 @@ class FeeInvoiceView(APIView):
             return Response({"detail": "An active fee schedule belonging to your school is required."}, status=400)
         due_at = request.data.get("due_at")
         if due_at:
-            from django.utils.dateparse import parse_date
             due_at = parse_date(str(due_at))
             if due_at is None:
                 return Response({"detail": "due_at must use YYYY-MM-DD."}, status=400)
@@ -238,7 +238,7 @@ class FeePaymentReviewView(APIView):
             payment.reviewed_by = user
             payment.reviewed_at = now
             payment.save(update_fields=["status", "reviewed_by", "reviewed_at"])
-        record_audit_event(action=f"fees.payment.{decision}d", actor=user, school=user.school, target=payment,
+        record_audit_event(action="fees.payment.verified" if decision == "verify" else "fees.payment.rejected", actor=user, school=user.school, target=payment,
                            metadata={"invoice": invoice.number, "amount": _money(payment.amount), "currency": payment.currency}, request=request)
         return Response({"status": payment.status, "invoice_status": invoice.status})
 
@@ -258,7 +258,17 @@ class FeeReportView(APIView):
                          "class": invoice.class_group.name, "term": invoice.term.name, "currency": invoice.currency,
                          "total": _money(invoice.total), "paid": _money(paid), "balance": _money(max(Decimal("0"), invoice.total-paid)),
                          "status": invoice.status, "due_at": invoice.due_at})
-        return Response({"invoices": rows, "count": len(rows)})
+        summaries = {}
+        for row in rows:
+            bucket = summaries.setdefault(row["currency"], {"currency": row["currency"], "invoiced": Decimal("0.00"), "received": Decimal("0.00"), "outstanding": Decimal("0.00"), "invoice_count": 0})
+            bucket["invoiced"] += Decimal(row["total"])
+            bucket["received"] += Decimal(row["paid"])
+            bucket["outstanding"] += Decimal(row["balance"])
+            bucket["invoice_count"] += 1
+        for bucket in summaries.values():
+            for key in ("invoiced", "received", "outstanding"):
+                bucket[key] = _money(bucket[key])
+        return Response({"invoices": rows, "count": len(rows), "currency_summaries": list(summaries.values())})
 
 
 class LearnerFeeReceiptView(APIView):
