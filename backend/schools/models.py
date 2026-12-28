@@ -47,3 +47,5 @@ from .tutor_models import TutorConversation, TutorKnowledgeChunk, TutorMessage, 
 from .commercial_models import SubscriptionPlan, SchoolSubscription, SchoolInvoice, PaymentRecord, BillingNotification  # noqa: E402,F401
 
 from .partnership_models import PartnershipAgreement, RevenueAllocation  # noqa: E402,F401
+
+from .payout_models import PartnerPayout, PartnerPayoutEvent  # noqa: E402,F401
