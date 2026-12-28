@@ -33,3 +33,7 @@ class School(models.Model):
 
     def __str__(self):
         return self.name
+
+
+# Keep academic models in this app's model registry for migrations and admin discovery.
+from .academic_models import (AcademicYear, Term, Curriculum, EducationLevel, Grade, Subject, Topic, LearningObjective, ClassGroup, Enrollment, TeacherAllocation, ParentStudentLink)  # noqa: E402,F401
