@@ -18,6 +18,11 @@ class User(AbstractUser):
     school = models.ForeignKey("schools.School", null=True, blank=True, on_delete=models.PROTECT, related_name="members")
     phone_number = models.CharField(max_length=32, blank=True)
     must_change_password = models.BooleanField(default=False)
+    mfa_enabled = models.BooleanField(default=False)
+    mfa_secret_encrypted = models.TextField(blank=True, default="")
+    mfa_pending_secret_encrypted = models.TextField(blank=True, default="")
+    mfa_pending_secret_created_at = models.DateTimeField(null=True, blank=True)
+    mfa_recovery_codes = models.JSONField(blank=True, default=list)
 
     def save(self, *args, **kwargs):
         if self.is_superuser:
@@ -47,3 +52,14 @@ class AuditEvent(models.Model):
 
     def __str__(self):
         return f"{self.action} at {self.created_at:%Y-%m-%d %H:%M}"
+
+
+class MfaLoginChallenge(models.Model):
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="mfa_login_challenges")
+    token_hash = models.CharField(max_length=64, unique=True)
+    expires_at = models.DateTimeField(db_index=True)
+    consumed_at = models.DateTimeField(null=True, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        indexes = [models.Index(fields=["user", "expires_at"], name="acct_mfa_challenge_exp")]

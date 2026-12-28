@@ -22,6 +22,8 @@ export default function AuthDialog({ mode, onClose, onModeChange, onAuthenticate
   const [showVerificationResend, setShowVerificationResend] = useState(false);
   const [verificationEmail, setVerificationEmail] = useState("");
   const [verificationNotice, setVerificationNotice] = useState("");
+  const [mfaChallengeToken, setMfaChallengeToken] = useState("");
+  const [mfaCode, setMfaCode] = useState("");
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -32,7 +34,10 @@ export default function AuthDialog({ mode, onClose, onModeChange, onAuthenticate
       const response = await apiFetch(endpoint, { method: "POST", body: JSON.stringify(values) });
       if (!response.ok) throw new Error(await readApiError(response, "Please check the information and try again."));
       const data = await response.json();
-      if (mode === "login") {
+      if (mode === "login" && data.mfa_required) {
+        setMfaChallengeToken(data.challenge_token);
+        setMfaCode("");
+      } else if (mode === "login") {
         setPendingUser(data.user);
         if (data.user.must_change_password) setForcePasswordChange(true);
         else setMessage(`Welcome back, ${data.user.first_name || data.user.username}. You are signed in as ${data.user.role_label}.`);
@@ -41,6 +46,22 @@ export default function AuthDialog({ mode, onClose, onModeChange, onAuthenticate
       }
     } catch (err) {
       setError(err instanceof Error ? err.message : "Unable to connect. Please try again.");
+    } finally { setBusy(false); }
+  }
+
+  async function verifyMfa(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault(); setBusy(true); setError("");
+    try {
+      const response = await apiFetch("/auth/mfa/challenge/", {
+        method: "POST",
+        body: JSON.stringify({ challenge_token: mfaChallengeToken, code: mfaCode.trim() }),
+      });
+      if (!response.ok) throw new Error(await readApiError(response, "The authenticator code is incorrect or the challenge expired."));
+      const data = await response.json();
+      onAuthenticated(data.user);
+      onClose();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Unable to verify your sign-in code.");
     } finally { setBusy(false); }
   }
 
@@ -77,7 +98,20 @@ export default function AuthDialog({ mode, onClose, onModeChange, onAuthenticate
       <section className="auth-dialog" role="dialog" aria-modal="true" aria-labelledby="auth-title">
         <button className="auth-close" onClick={onClose} aria-label="Close"><X size={20}/></button>
         <span className="auth-mark"><School size={23}/></span>
-        {forcePasswordChange ? (
+        {mfaChallengeToken ? (
+          <>
+            <span className="eyebrow">SECOND-STEP SIGN-IN</span>
+            <h2 id="auth-title">Verify it's you.</h2>
+            <p className="auth-intro">Enter the six-digit code from your authenticator app, or use one of your unused recovery codes.</p>
+            <form className="auth-form" onSubmit={verifyMfa}>
+              <label>Authenticator or recovery code<input value={mfaCode} onChange={event => setMfaCode(event.target.value.split(" ").join("").slice(0, 16))} autoComplete="one-time-code" autoFocus required placeholder="Enter your code"/></label>
+              {error && <p className="auth-error" role="alert">{error}</p>}
+              <button className="button auth-submit" type="submit" disabled={busy || !mfaCode.trim()}>{busy ? "Verifying…" : "Verify and sign in"} <ArrowRight size={16}/></button>
+              <button className="auth-forgot-link" type="button" onClick={() => { setMfaChallengeToken(""); setMfaCode(""); setError(""); }}>Return to sign in</button>
+            </form>
+            <p className="auth-security"><LockKeyhole size={13}/> This sign-in challenge expires after five minutes.</p>
+          </>
+        ) : forcePasswordChange ? (
           <>
             <span className="eyebrow">FIRST-SIGN-IN SECURITY</span>
             <h2 id="auth-title">Create your own password.</h2>

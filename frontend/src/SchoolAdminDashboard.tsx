@@ -4,6 +4,7 @@ import ResourceLibraryPanel from "./ResourceLibraryPanel";
 import LearningAnalytics from "./LearningAnalytics";
 import LearningTutor from "./LearningTutor";
 import { BookOpen, GraduationCap, LogOut, RefreshCw, Search, ShieldCheck, UserPlus, Users } from "lucide-react";
+import MfaSettings from "./MfaSettings";
 
 type Member = { id: number; username: string; email: string; first_name: string; last_name: string; phone_number?: string; role: string; is_active: boolean; must_change_password: boolean };
 type SchoolUser = { username: string; first_name?: string; last_name?: string; role: string; school_name?: string };
@@ -76,7 +77,7 @@ export default function SchoolAdminDashboard({ user, onLogout }: { user: SchoolU
       <div className="admin-nav-label">WORKSPACE</div><a className="admin-nav active"><Users size={17}/> School members</a>
       <div className="admin-sidebar-bottom"><div className="admin-avatar">{(user.first_name || user.username).slice(0, 1).toUpperCase()}</div><div><b>{user.first_name || user.username}</b><small>School administrator</small></div><button title="Sign out" onClick={onLogout}><LogOut size={17}/></button></div>
     </aside>
-    <main className="admin-main">
+    <main className="admin-main"><MfaSettings />
       <header className="admin-topbar"><div><span className="eyebrow">ZIM EDU / SCHOOL</span><h1>{user.school_name || "School workspace"}</h1></div><div className="admin-top-actions"><span className="admin-secure"><ShieldCheck size={15}/> School workspace</span><button className="admin-refresh" onClick={() => void loadMembers()}><RefreshCw size={16}/> Refresh</button></div></header>
       <section className="admin-welcome"><div><span className="eyebrow light">SCHOOL MANAGEMENT</span><h2>Welcome, {user.first_name || "Administrator"}.</h2><p>Manage your school's teachers, learners and parent accounts.</p></div><div className="welcome-icon"><GraduationCap size={38}/></div></section>
       {error && <div className="admin-error" role="alert">{error}</div>}
