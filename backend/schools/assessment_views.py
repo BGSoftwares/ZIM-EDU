@@ -367,8 +367,8 @@ class AssessmentPublishView(APIView):
             return Response({"detail": "Only draft assessments can be published."}, status=409)
         if not assessment.items.exists():
             return Response({"detail": "Add at least one question before publishing."}, status=400)
-        if assessment.items.filter(question__status=Question.Status.ARCHIVED).exists():
-            return Response({"detail": "Remove archived questions before publishing."}, status=400)
+        if assessment.items.exclude(question__status=Question.Status.ACTIVE).exists():
+            return Response({"detail": "All questions must be active before publishing."}, status=400)
         assessment.status = Assessment.Status.PUBLISHED
         assessment.save(update_fields=["status", "updated_at"])
         AuditEvent.objects.create(actor=request.user, school=request.user.school, action="assessment.published",
@@ -477,6 +477,26 @@ class AssessmentSubmitView(APIView):
             return Response({"detail": "Student access is required."}, status=403)
         if attempt.status != AssessmentAttempt.Status.IN_PROGRESS:
             return Response({"detail": "This attempt has already been submitted."}, status=409)
+        now = timezone.now()
+        deadlines = []
+        if attempt.assessment.duration_minutes:
+            deadlines.append(attempt.started_at + timezone.timedelta(minutes=attempt.assessment.duration_minutes))
+        if attempt.assessment.closes_at:
+            deadlines.append(attempt.assessment.closes_at)
+        if deadlines and now >= min(deadlines):
+            attempt.submitted_at = min(deadlines)
+            for row in attempt.responses.select_related("assessment_question__question"):
+                question = row.assessment_question.question
+                if question.question_type in (Question.Type.MULTIPLE_CHOICE, Question.Type.TRUE_FALSE, Question.Type.SHORT_ANSWER):
+                    row.awarded_marks = Decimal("0")
+                    row.auto_marked = True
+                    row.save(update_fields=["awarded_marks", "auto_marked"])
+            attempt.status = AssessmentAttempt.Status.MARKED if not attempt.responses.filter(awarded_marks__isnull=True).exists() else AssessmentAttempt.Status.SUBMITTED
+            if attempt.status == AssessmentAttempt.Status.MARKED:
+                attempt.score = sum((row.awarded_marks or Decimal("0") for row in attempt.responses.all()), Decimal("0"))
+                attempt.marked_at = attempt.submitted_at
+            attempt.save(update_fields=["submitted_at", "status", "score", "marked_at"])
+            return Response({"detail": "The assessment time limit has expired. Your attempt has been closed.", "status": attempt.status}, status=409)
         submitted = request.data.get("responses", [])
         if not isinstance(submitted, list):
             return Response({"responses": "Provide a list of answers."}, status=400)
@@ -506,18 +526,13 @@ class AssessmentSubmitView(APIView):
                     correct = isinstance(actual, str) and any(
                         actual.strip().casefold() == str(value).strip().casefold() for value in accepted
                     )
+                elif q.question_type == Question.Type.TRUE_FALSE and isinstance(actual, str):
+                    correct = actual.strip().lower() == ("true" if expected else "false")
                 else:
                     correct = actual == expected
                 response_row.awarded_marks = max_marks if correct else Decimal("0")
                 response_row.auto_marked = True
             response_row.save(update_fields=["answer", "awarded_marks", "auto_marked"])
-        now = timezone.now()
-        if attempt.assessment.duration_minutes:
-            deadline = attempt.started_at + timezone.timedelta(minutes=attempt.assessment.duration_minutes)
-            if now > deadline:
-                now = deadline
-        if attempt.assessment.closes_at and now > attempt.assessment.closes_at:
-            now = attempt.assessment.closes_at
         attempt.submitted_at = now
         all_marked = not attempt.responses.filter(awarded_marks__isnull=True).exists()
         attempt.status = AssessmentAttempt.Status.MARKED if all_marked else AssessmentAttempt.Status.SUBMITTED
