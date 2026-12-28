@@ -29,6 +29,7 @@ export default function ReportCardsPanel({ role }: { role: Role }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
+  const [signatureStatus, setSignatureStatus] = useState<Record<number, string>>({});
 
   const load = useCallback(async () => {
     setError("");
@@ -98,6 +99,28 @@ export default function ReportCardsPanel({ role }: { role: Role }) {
     finally { setBusy(false); }
   };
 
+
+  const signTranscript = async (card: Card) => {
+    setBusy(true); setError(""); setNotice("");
+    try {
+      const response = await apiFetch(`/schools/report-cards/${card.id}/sign/`, { method: "POST", body: JSON.stringify({}) });
+      if (!response.ok) throw new Error(await readApiError(response, "Unable to sign transcript."));
+      const data = await response.json();
+      setNotice(data.message || "Transcript signed.");
+      await verifyTranscript(card);
+    } catch (e) { setError(e instanceof Error ? e.message : "Unable to sign transcript."); }
+    finally { setBusy(false); }
+  };
+
+  const verifyTranscript = async (card: Card) => {
+    try {
+      const response = await apiFetch(`/schools/report-cards/${card.id}/signature/`);
+      if (!response.ok) throw new Error(await readApiError(response, "Unable to verify transcript."));
+      const data = await response.json();
+      setSignatureStatus(old => ({ ...old, [card.id]: data.signed ? (data.valid ? "Digitally signed · signature valid" : "Signature invalid · content changed") : "Not digitally signed" }));
+    } catch (e) { setError(e instanceof Error ? e.message : "Unable to verify transcript."); }
+  };
+
   const availableAssignments = assignments.filter(item => {
     const card = cards.find(value => String(value.id) === selectedCard);
     return !card || item.class_group_id === card.class_group_id;
@@ -126,12 +149,13 @@ export default function ReportCardsPanel({ role }: { role: Role }) {
       {cards.map(card => <article className="assessment-card" key={card.id}>
         <div><b>{card.student}</b><span>{card.grade} · {card.class_name} · {card.term} · {card.academic_year}</span>
           <small>{card.status === "published" ? "Published" : "Draft"} · {card.subjects.length} subjects · Average {card.average_percentage === null ? "Pending" : `${card.average_percentage}%`}</small>
+          {signatureStatus[card.id] && <small role="status">{signatureStatus[card.id]}</small>}
           {card.subjects.map(subject => <small key={subject.id}>{subject.subject}: {subject.marks_obtained}/{subject.maximum_marks} ({subject.percentage}%) {subject.teacher_remarks ? `· ${subject.teacher_remarks}` : ""}</small>)}
           {card.teacher_comment && <small>Teacher: {card.teacher_comment}</small>}
           {card.headmaster_comment && <small>Headmaster: {card.headmaster_comment}</small>}
           {role === "school_admin" && card.status === "draft" && <label className="assessment-wide">Headmaster comment<textarea value={comments[card.id] ?? card.headmaster_comment} onChange={e => setComments(old => ({ ...old, [card.id]: e.target.value }))} maxLength={4000} /></label>}
         </div>
-        <div className="assessment-card-actions"><a className="admin-refresh" href={`${API_BASE}/schools/report-cards/${card.id}/print/`} target="_blank" rel="noreferrer">Print / Save as PDF</a>{role === "school_admin" && card.status === "draft" && <><button disabled={busy} onClick={() => void saveComments(card)}>Save comment</button><button disabled={busy || card.subjects.length === 0} onClick={() => void publish(card)}>Publish report card</button></>}</div>
+        <div className="assessment-card-actions"><a className="admin-refresh" href={`${API_BASE}/schools/report-cards/${card.id}/print/`} target="_blank" rel="noreferrer">Print / Save as PDF</a>{card.status === "published" && role === "school_admin" && <button disabled={busy} onClick={() => void signTranscript(card)}>Sign transcript</button>}{card.status === "published" && <button disabled={busy} onClick={() => void verifyTranscript(card)}>Verify signature</button>}{role === "school_admin" && card.status === "draft" && <><button disabled={busy} onClick={() => void saveComments(card)}>Save comment</button><button disabled={busy || card.subjects.length === 0} onClick={() => void publish(card)}>Publish report card</button></>}</div>
       </article>)}
       {cards.length === 0 && <p className="table-empty">No report cards are available for this account and selection yet.</p>}
     </div>

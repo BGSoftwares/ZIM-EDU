@@ -175,3 +175,15 @@ A feature is complete only when backend authorization, validation, tests, fronte
 - [x] Parent and student fee views with payment-reference submission.
 - [x] Audit events and regression tests for idempotency, role permissions, learner privacy, duplicate references and cashbook reconciliation.
 - [ ] Automated EcoCash/Paynow APIs, bank statement imports, SMS reminders and configurable installment plans require provider/operational integration.
+
+
+## Phase 23 — Weighted assessment aggregation and digitally signed transcripts
+- [x] School/class/term/subject-specific assessment category weights with exact 100% validation.
+- [x] Aggregate marked assessment attempts by category and configured weight into draft report-card subject results.
+- [x] Ignore unmarked attempts and normalize over configured categories that have marked results.
+- [x] Restrict weight configuration to school administrators and aggregation to allocated teachers / administrators.
+- [x] HMAC-SHA256 transcript signing for published report cards using the server-side Django secret key.
+- [x] Immutable signature records, payload hashing, verification endpoint and tamper detection.
+- [x] Student, explicitly linked parent, allocated teacher and school administrator signature verification access.
+- [x] Audit events and regression tests for weighting, role restrictions, signing and integrity verification.
+- [ ] Independent legal acceptance, external certificate authority, key rotation policy and printed QR verification require operational governance.
