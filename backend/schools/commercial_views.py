@@ -303,6 +303,21 @@ class EcoCashPaymentInstructionsView(APIView):
 class InvoicePaymentVerificationView(APIView):
     permission_classes = [IsPlatformAdministrator]
 
+    def get(self, request):
+        pending = PaymentRecord.objects.filter(
+            status=PaymentRecord.Status.PENDING, provider="ecocash"
+        ).select_related("invoice", "invoice__school").order_by("created_at")
+        return Response([{
+            "id": payment.id,
+            "invoice_id": payment.invoice_id,
+            "invoice_number": payment.invoice.number,
+            "school_name": payment.invoice.school.name,
+            "provider_reference": payment.provider_reference,
+            "amount": str(payment.amount),
+            "currency": payment.currency,
+            "submitted_at": payment.created_at,
+        } for payment in pending])
+
     def post(self, request, payment_id):
         decision = str(request.data.get("decision", "")).lower()
         if decision not in ("verify", "reject"):
