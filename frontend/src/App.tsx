@@ -6,6 +6,7 @@ import SchoolAdminDashboard from "./SchoolAdminDashboard";
 import TeacherDashboard from "./TeacherDashboard";
 import StudentDashboard from "./StudentDashboard";
 import ParentDashboard from "./ParentDashboard";
+import PasswordRecoveryDialog from "./PasswordRecoveryDialog";
 import ContentManagerDashboard from "./ContentManagerDashboard";
 import { ArrowRight, BookOpen, BrainCircuit, ClipboardCheck, GraduationCap, Menu, PlayCircle, School, Sparkles, Users } from "lucide-react";
 
@@ -21,7 +22,9 @@ const resources = [
 const subjects = ["Mathematics", "English Language", "Combined Science", "Biology", "Chemistry", "Physics", "Commerce", "Geography", "History", "Computer Science", "Agriculture", "Heritage Studies"];
 
 function App() {
-  const [authMode, setAuthMode] = useState<"login" | "register" | null>(null);
+  const [authMode, setAuthMode] = useState<"login" | "register" | "recover" | "reset" | null>(null);
+  const [resetUid, setResetUid] = useState("");
+  const [resetToken, setResetToken] = useState("");
   const [storedUser, setStoredUser] = useState<any>(null);
   const [sessionLoading, setSessionLoading] = useState(true);
   useEffect(() => {
@@ -38,6 +41,15 @@ function App() {
     });
     return () => { active = false; };
   }, []);
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    if (params.get("password_reset") === "1") {
+      setResetUid(params.get("uid") || "");
+      setResetToken(params.get("token") || "");
+      setAuthMode("reset");
+      window.history.replaceState({}, document.title, window.location.pathname);
+    }
+  }, []);
   const isPlatformAdmin = storedUser && (storedUser.role === "super_admin" || storedUser.is_superuser);
   const isSchoolAdmin = storedUser && storedUser.role === "school_admin";
   const isTeacher = storedUser && storedUser.role === "teacher";
@@ -49,6 +61,7 @@ function App() {
     finally { setStoredUser(null); }
   };
   if (sessionLoading) return <div className="site-shell" aria-live="polite">Loading your secure ZIM EDU session…</div>;
+  if (authMode === "recover" || authMode === "reset") return <PasswordRecoveryDialog mode={authMode === "recover" ? "request" : "reset"} uid={resetUid} token={resetToken} onClose={() => setAuthMode(null)} onBackToLogin={() => setAuthMode("login")} />;
   if (isPlatformAdmin) return <PlatformDashboard user={storedUser} onLogout={logout} />;
   if (isSchoolAdmin) return <SchoolAdminDashboard user={storedUser} onLogout={logout} />;
   if (isTeacher) return <TeacherDashboard user={storedUser} onLogout={logout} />;
@@ -98,7 +111,7 @@ function App() {
 
         <section className="cta-section" id="get-started"><span className="eyebrow light">YOUR NEXT CHAPTER STARTS HERE</span><h2>Ready to learn with <em>purpose?</em></h2><p>Join a learning experience designed to help Zimbabwean learners move forward.</p><button className="button button-light" type="button" onClick={() => setAuthMode("register")}>Register your school <ArrowRight size={17}/></button><small>School registrations are reviewed by the ZIM EDU platform team.</small></section>
       </main>
-      {authMode && <AuthDialog mode={authMode} onClose={() => setAuthMode(null)} onModeChange={setAuthMode} onAuthenticated={setStoredUser}/>}
+      {(authMode === "login" || authMode === "register") && <AuthDialog mode={authMode} onClose={() => setAuthMode(null)} onModeChange={setAuthMode} onAuthenticated={setStoredUser} onForgotPassword={() => setAuthMode("recover")}/>}
 
       <footer id="about"><a className="brand footer-brand" href="#"><span className="brand-mark">Z</span><span>ZIM <b>EDU</b><small>DIGITAL LEARNING FOR ACADEMIC EXCELLENCE</small></span></a><p>Built to support better learning journeys across Zimbabwe.</p><span className="copyright">© {new Date().getFullYear()} ZIM EDU. Platform under development.</span></footer>
     </div>
