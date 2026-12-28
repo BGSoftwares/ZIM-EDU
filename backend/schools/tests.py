@@ -220,3 +220,88 @@ class StudentParentOverviewApiTests(TestCase):
         self.client.force_authenticate(teacher)
         response = self.client.get("/api/schools/academic/parent-overview/")
         self.assertEqual(response.status_code, 403)
+
+
+from django.core.files.uploadedfile import SimpleUploadedFile
+from django.test import override_settings
+from .models import LearningResource
+from .academic_models import AcademicYear, Curriculum, EducationLevel, Grade, ClassGroup, Enrollment, ParentStudentLink
+from datetime import date
+import tempfile
+
+
+@override_settings(MEDIA_ROOT=tempfile.gettempdir())
+class LearningResourceApiTests(TestCase):
+    def setUp(self):
+        self.client = APIClient()
+        self.school = School.objects.create(name="Resource School", slug="resource-school", contact_email="office@resource.test", status=School.Status.APPROVED)
+        self.other_school = School.objects.create(name="Other Resource School", slug="other-resource-school", contact_email="office@other-resource.test", status=School.Status.APPROVED)
+        self.admin = User.objects.create_user(username="resourceadmin", email="admin@resource.test", password="Strong-admin-pass-123", role=User.Role.SCHOOL_ADMIN, school=self.school)
+        self.student = User.objects.create_user(username="resourcestudent", email="student@resource.test", password="Strong-student-pass-123", role=User.Role.STUDENT, school=self.school)
+        self.parent = User.objects.create_user(username="resourceparent", email="parent@resource.test", password="Strong-parent-pass-123", role=User.Role.PARENT, school=self.school)
+        year = AcademicYear.objects.create(school=self.school, name="2028", start_date=date(2028, 1, 1), end_date=date(2028, 12, 31), is_current=True)
+        curriculum = Curriculum.objects.create(school=self.school, name="ZIMSEC", code="zimsec")
+        level = EducationLevel.objects.create(school=self.school, curriculum=curriculum, name="O Level")
+        grade = Grade.objects.create(school=self.school, level=level, name="Form 4")
+        self.group = ClassGroup.objects.create(school=self.school, academic_year=year, grade=grade, name="Form 4A")
+        Enrollment.objects.create(school=self.school, student=self.student, class_group=self.group, enrolled_on=date(2028, 1, 10))
+        ParentStudentLink.objects.create(school=self.school, parent=self.parent, student=self.student, relationship="Guardian")
+
+    def upload(self, client=None, title="Biology notes", **extra):
+        client = client or self.client
+        payload = {
+            "title": title, "description": "Approved revision notes",
+            "category": "notes", "class_group": str(self.group.id),
+            "file": SimpleUploadedFile("biology-notes.pdf", b"%PDF-1.4 test file", content_type="application/pdf"),
+        }
+        payload.update(extra)
+        return client.post("/api/schools/resources/", payload, format="multipart")
+
+    def test_school_admin_uploads_resource_into_pending_review(self):
+        self.client.force_authenticate(self.admin)
+        response = self.upload()
+        self.assertEqual(response.status_code, 201)
+        self.assertEqual(response.data["status"], LearningResource.Status.PENDING)
+        self.assertEqual(LearningResource.objects.get().school_id, self.school.id)
+
+    def test_student_cannot_upload_resources(self):
+        self.client.force_authenticate(self.student)
+        self.assertEqual(self.upload().status_code, 403)
+
+    def test_unsupported_file_type_is_rejected(self):
+        self.client.force_authenticate(self.admin)
+        response = self.client.post("/api/schools/resources/", {
+            "title": "Unsafe file", "category": "notes",
+            "file": SimpleUploadedFile("payload.exe", b"MZ", content_type="application/octet-stream"),
+        }, format="multipart")
+        self.assertEqual(response.status_code, 400)
+
+    def test_student_sees_class_resource_only_after_publication(self):
+        self.client.force_authenticate(self.admin)
+        response = self.upload()
+        resource_id = response.data["id"]
+        self.client.force_authenticate(self.student)
+        self.assertEqual(self.client.get("/api/schools/resources/").data, [])
+        self.client.force_authenticate(self.admin)
+        self.client.post(f"/api/schools/resources/{resource_id}/review/", {"decision": "publish"}, format="json")
+        self.client.force_authenticate(self.student)
+        visible = self.client.get("/api/schools/resources/")
+        self.assertEqual(len(visible.data), 1)
+        self.assertEqual(visible.data[0]["title"], "Biology notes")
+
+    def test_parent_downloads_published_resource_for_linked_child(self):
+        self.client.force_authenticate(self.admin)
+        response = self.upload()
+        resource_id = response.data["id"]
+        self.client.post(f"/api/schools/resources/{resource_id}/review/", {"decision": "publish"}, format="json")
+        self.client.force_authenticate(self.parent)
+        download = self.client.get(f"/api/schools/resources/{resource_id}/download/")
+        self.assertEqual(download.status_code, 200)
+        self.assertIn("attachment", download["Content-Disposition"])
+
+    def test_other_school_cannot_download_resource(self):
+        self.client.force_authenticate(self.admin)
+        response = self.upload()
+        resource_id = response.data["id"]
+        self.client.force_authenticate(self.student)
+        self.assertEqual(self.client.get(f"/api/schools/resources/{resource_id}/download/").status_code, 404)
