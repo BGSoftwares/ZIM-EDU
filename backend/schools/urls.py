@@ -1,7 +1,8 @@
 from django.urls import include, path
 from rest_framework.routers import DefaultRouter
 from .views import SchoolRegistrationView, PlatformSchoolListView, PlatformSchoolApprovalView, SchoolMembersView
-from .academic_views import TeacherOverviewView, (
+from .academic_views import (
+    TeacherOverviewView,
     AcademicYearViewSet, TermViewSet, CurriculumViewSet, EducationLevelViewSet,
     GradeViewSet, SubjectViewSet, TopicViewSet, LearningObjectiveViewSet,
     ClassGroupViewSet, EnrollmentViewSet, TeacherAllocationViewSet, ParentStudentLinkViewSet,
