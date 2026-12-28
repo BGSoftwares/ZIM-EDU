@@ -42,3 +42,10 @@ jobs:
           cache-dependency-path: frontend/package.json
       - run: npm install
       - run: npm run build
+
+      - name: Build backend container
+        run: docker build -f Dockerfile -t zim-edu-api:ci .
+        working-directory: backend
+      - name: Build frontend container
+        run: docker build -f Dockerfile -t zim-edu-web:ci .
+        working-directory: frontend
