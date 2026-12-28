@@ -62,7 +62,7 @@ class PartnerPayoutView(APIView):
             if currency and code != currency.upper():
                 continue
             totals = _totals(name, code)
-            balances.append({"partner_name": name, "currency": code, **{key: str(value) for key, value in totals.items()}})
+            balances.append({"partner_name": name, "currency": code, **{key: str(value.quantize(Decimal("0.01"))) for key, value in totals.items()}})
         return Response({"payouts": rows, "balances": balances})
 
     def post(self, request):
@@ -116,10 +116,10 @@ class PartnerPayoutActionView(APIView):
                 reference = str(request.data.get("payment_reference", "")).strip()
                 if payout.status != PartnerPayout.Status.APPROVED:
                     return Response({"detail": "Only approved payouts can be marked paid."}, status=409)
-                if payout.approved_by_id == request.user.id:
-                    return Response({"detail": "A different administrator must record payout completion."}, status=409)
                 if not reference or len(reference) > 120:
                     return Response({"detail": "A valid external payment reference is required."}, status=400)
+                if payout.approved_by_id == request.user.id:
+                    return Response({"detail": "A different administrator must record payout completion."}, status=409)
                 payout.status = PartnerPayout.Status.PAID
                 payout.payment_reference = reference
                 payout.paid_by = request.user
