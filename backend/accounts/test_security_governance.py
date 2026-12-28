@@ -1,4 +1,5 @@
 from django.contrib.auth import get_user_model
+from django.core.cache import cache
 from django.test import TestCase, override_settings
 from rest_framework.test import APIClient
 
@@ -65,11 +66,13 @@ class PlatformSecurityGovernanceTests(TestCase):
         )
         request = APIRequestFactory().get("/api/protected/")
         force_authenticate(request, user=user)
+        request.user = user
         self.assertFalse(IsAuthenticatedAndPasswordChanged().has_permission(request, None))
         user.mfa_enabled = True
         user.save(update_fields=["mfa_enabled"])
         request = APIRequestFactory().get("/api/protected/")
         force_authenticate(request, user=user)
+        request.user = user
         self.assertTrue(IsAuthenticatedAndPasswordChanged().has_permission(request, None))
 
     def test_failed_signins_are_audited_and_flagged(self):
