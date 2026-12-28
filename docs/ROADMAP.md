@@ -151,3 +151,13 @@ A feature is complete only when backend authorization, validation, tests, fronte
 - [x] Role-aware report-card panels integrated into school admin, teacher, student and parent dashboards.
 - [x] Regression tests for draft generation, marks validation, publication locks and learner/parent privacy.
 - [ ] School-configurable grading bands, weighted assessment aggregation, printable PDF report-card templates and digitally signed transcripts.
+
+
+## Phase 21 — Configurable grading, printable report cards and performance analytics
+- [x] School-scoped grading scales with configurable percentage bands, pass flags and a default scale.
+- [x] Validate percentage bounds and reject duplicate labels and overlapping ranges.
+- [x] Authenticated print-ready report card view with school tenant checks and learner/parent publication privacy.
+- [x] Print layout supports browser Print / Save as PDF.
+- [x] Published class-level performance summaries for school administrators and allocated teachers.
+- [x] School administrator grading and analytics workspace.
+- [ ] Digitally signed transcripts and weighted multi-assessment aggregation remain future work.
