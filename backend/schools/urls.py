@@ -30,6 +30,7 @@ router.register("parent-links", ParentStudentLinkViewSet, basename="parent-link"
 urlpatterns = [
     path("billing/entitlements/", SchoolEntitlementsView.as_view(), name="billing-entitlements"),
     path("billing/ecocash/instructions/", EcoCashPaymentInstructionsView.as_view(), name="ecocash-payment-instructions"),
+    path("billing/payments/pending/", InvoicePaymentVerificationView.as_view(), name="billing-payments-pending"),
     path("billing/payments/<int:payment_id>/verify/", InvoicePaymentVerificationView.as_view(), name="billing-payment-verify"),
     path("billing/invoices/<int:invoice_id>/receipt/", InvoiceReceiptView.as_view(), name="invoice-receipt"),
     path("billing/plans/", SubscriptionPlanListCreateView.as_view(), name="billing-plans"),
