@@ -42,7 +42,7 @@ function App() {
     return () => { active = false; };
   }, []);
   useEffect(() => {
-    const params = new URLSearchParams(window.location.search);
+    const params = new URLSearchParams(window.location.hash.replace(/^#/, ""));
     if (params.get("password_reset") === "1") {
       setResetUid(params.get("uid") || "");
       setResetToken(params.get("token") || "");
