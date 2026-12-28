@@ -90,7 +90,6 @@ export default function AssessmentManager({ role }: { role: "teacher" | "school_
   useEffect(() => { void Promise.all([load(), loadConfiguration()]).catch(err => setError(err instanceof Error ? err.message : "Unable to load assessment configuration.")); }, [load, loadConfiguration]);
 
   const filteredQuestions = useMemo(() => questions.filter(q => q.status === "active" && (!subjectId || String(q.subject_id) === subjectId)), [questions, subjectId]);
-  const filteredAssignments = useMemo(() => assignments.filter(a => (!subjectId || String(a.subject_id) === subjectId) && (!gradeId || String(a.grade_id) === gradeId)), [assignments, subjectId, gradeId]);
 
   async function createQuestion(event: FormEvent) {
     event.preventDefault(); setSaving(true); setError(""); setNotice("");
