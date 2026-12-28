@@ -12,6 +12,7 @@ from accounts.permissions import IsApprovedSchoolMember
 from accounts.audit import record_audit_event
 from .academic_models import Enrollment, ParentStudentLink, TeacherAllocation, Subject
 from .assessment_models import Assessment, AssessmentAttempt, AssessmentItem, AssessmentQuestion, AssessmentResponse
+from .entitlements import entitlement_error
 
 
 def _school_admin(user):
@@ -99,6 +100,9 @@ class AssessmentQuestionListCreateView(APIView):
         user = request.user
         if user.role not in ("teacher", "school_admin"):
             return Response({"detail": "Teacher or school administrator access is required."}, status=403)
+        blocked = entitlement_error(user.school_id, "assessments")
+        if blocked:
+            return blocked
         subject_id = request.data.get("subject")
         subject = Subject.objects.filter(
             id=subject_id, school_id=user.school_id
@@ -163,6 +167,9 @@ class AssessmentListCreateView(APIView):
         return Response([_assessment_data(item) for item in qs])
 
     def post(self, request):
+        blocked = entitlement_error(request.user.school_id, "assessments")
+        if blocked:
+            return blocked
         user = request.user
         if user.role not in ("teacher", "school_admin"):
             return Response({"detail": "Teacher or school administrator access is required."}, status=403)
