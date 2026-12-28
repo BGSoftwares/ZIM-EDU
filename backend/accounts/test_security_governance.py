@@ -20,6 +20,9 @@ class PlatformSecurityGovernanceTests(TestCase):
         )
         self.client = APIClient()
 
+    def tearDown(self):
+        cache.clear()
+
     def test_security_audit_requires_platform_admin(self):
         response = self.client.get("/api/auth/platform/security/audit/")
         self.assertEqual(response.status_code, 403)
