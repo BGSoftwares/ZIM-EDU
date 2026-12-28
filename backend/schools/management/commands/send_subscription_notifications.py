@@ -1,5 +1,4 @@
 import logging
-from datetime import timedelta
 
 from django.conf import settings
 from django.core.mail import send_mail
@@ -109,7 +108,8 @@ class Command(BaseCommand):
                     )
                     notification.email_status = BillingNotification.EmailStatus.SENT
                     notification.email_sent_at = timezone.now()
-                    notification.save(update_fields=["email_status", "email_sent_at"])
+                    notification.email_error = ""
+                    notification.save(update_fields=["email_status", "email_sent_at", "email_error"])
                     email_count += 1
                 except Exception:
                     logger.exception("Subscription reminder email delivery failed for notification %s", notification.pk)
