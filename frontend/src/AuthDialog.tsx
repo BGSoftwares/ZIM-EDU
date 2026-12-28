@@ -9,9 +9,10 @@ type Props = {
   onClose: () => void;
   onModeChange: (mode: Mode) => void;
   onAuthenticated: (user: AuthUser) => void;
+  onForgotPassword: () => void;
 };
 
-export default function AuthDialog({ mode, onClose, onModeChange, onAuthenticated }: Props) {
+export default function AuthDialog({ mode, onClose, onModeChange, onAuthenticated, onForgotPassword }: Props) {
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
@@ -67,6 +68,7 @@ export default function AuthDialog({ mode, onClose, onModeChange, onAuthenticate
             <form className="auth-form" onSubmit={changePassword}>
               <label>Current temporary password<input name="current_password" type="password" required autoComplete="current-password"/></label>
               <label>New password<input name="new_password" type="password" required minLength={10} autoComplete="new-password" placeholder="At least 10 characters"/></label>
+              {mode === "login" && <button className="auth-forgot-link" type="button" onClick={onForgotPassword}>Forgot password?</button>}
               {error && <p className="auth-error" role="alert">{error}</p>}
               <button className="button auth-submit" type="submit" disabled={busy}>{busy ? "Updating..." : "Change password"} <ArrowRight size={16}/></button>
             </form>
