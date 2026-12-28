@@ -35,7 +35,7 @@ def _payout_data(payout):
         "approved_by": payout.approved_by.username if payout.approved_by else None,
         "paid_by": payout.paid_by.username if payout.paid_by else None,
         "created_at": payout.created_at, "approved_at": payout.approved_at,
-        "paid_at": payout.paid_at, "rejected_at": payout.rejected_at,
+        "paid_at": payout.paid_at, "rejected_at": payout.rejected_at,\n        "events": [{"event": event.event_type, "performed_by": event.performed_by.username if event.performed_by else None, "note": event.note, "created_at": event.created_at} for event in payout.events.select_related("performed_by").all()],
     }
 
 
@@ -78,7 +78,8 @@ class PartnerPayoutView(APIView):
         except (InvalidOperation, ValueError, TypeError, ArithmeticError):
             return Response({"detail": "Provide a partner, three-letter currency, positive amount, payout method and valid optional destination label."}, status=400)
         with transaction.atomic():
-            RevenueAllocation.objects.select_for_update().filter(partner_name=partner, currency=currency).count()
+            list(RevenueAllocation.objects.select_for_update().filter(partner_name=partner, currency=currency).values_list("id", flat=True))
+            list(PartnerPayout.objects.select_for_update().filter(partner_name=partner, currency=currency).values_list("id", flat=True))
             totals = _totals(partner, currency)
             if amount > totals["available"]:
                 return Response({"detail": "Requested payout exceeds the unreserved partner balance.", "available": str(totals["available"])}, status=409)
