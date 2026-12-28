@@ -28,7 +28,7 @@ export default function AcademicOperationsPanel({role}:{role:Role}){
     const [c,s,m]=await Promise.all([apiFetch("/schools/academic/classes/"),apiFetch("/schools/academic/subjects/"),apiFetch("/schools/members/")]);
     if(!c.ok||!s.ok||!m.ok)throw new Error("Unable to load academic configuration for timetable management.");
     const cd=await c.json(),sd=await s.json(),md=await m.json();
-    setClasses((cd||[]).map((x:any)=>({id:x.id,name:x.name})));setSubjects((sd||[]).map((x:any)=>({id:x.id,name:x.name})));
+    setClasses((cd||[]).filter((x:any)=>x.is_active).map((x:any)=>({id:x.id,name:x.name})));setSubjects((sd||[]).filter((x:any)=>x.is_active).map((x:any)=>({id:x.id,name:x.name})));
     setTeachers((md||[]).filter((x:any)=>x.role==="teacher"&&x.is_active).map((x:any)=>({id:x.id,name:[x.first_name,x.last_name].filter(Boolean).join(" ")||x.username})));
    }else if(role==="teacher"){
     const r=await apiFetch("/schools/academic/teacher-overview/");if(!r.ok)throw new Error(await readApiError(r,"Unable to load your teaching allocations."));
@@ -53,7 +53,7 @@ export default function AcademicOperationsPanel({role}:{role:Role}){
    if(!response.ok)return;
    const data=await response.json();
    const existing=(data.sessions||[]).find((item:Register)=>item.period_label===attendance.period_label);
-   if(active&&existing)setMarks(Object.fromEntries(existing.records.map((item:{student_id:number;status:string})=>[item.student_id,item.status])));
+   if(active)setMarks(existing?Object.fromEntries(existing.records.map((item:{student_id:number;status:string})=>[item.student_id,item.status])):Object.fromEntries(roster.map(item=>[item.student_id,"present"])));
   }).catch(()=>{});
   return()=>{active=false;};
  },[classId,roster,attendance.session_date,attendance.period_label,role]);
