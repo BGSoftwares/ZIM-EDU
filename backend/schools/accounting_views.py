@@ -93,9 +93,9 @@ class SchoolCashbookView(APIView):
             "entries": [_entry_data(item) for item in rows],
             "currency_summaries": [{
                 "currency": item["currency"],
-                "income": str(item["income"] or Decimal("0.00")),
-                "expenses": str(item["expenses"] or Decimal("0.00")),
-                "net": str((item["income"] or Decimal("0.00")) - (item["expenses"] or Decimal("0.00"))),
+                "income": format((item["income"] or Decimal("0.00")).quantize(Decimal("0.01")), ".2f"),
+                "expenses": format((item["expenses"] or Decimal("0.00")).quantize(Decimal("0.01")), ".2f"),
+                "net": format(((item["income"] or Decimal("0.00")) - (item["expenses"] or Decimal("0.00"))).quantize(Decimal("0.01")), ".2f"),
             } for item in totals],
             "limit": 500,
         })
