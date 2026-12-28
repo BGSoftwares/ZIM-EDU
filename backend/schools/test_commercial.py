@@ -257,6 +257,46 @@ class CommercialOperationsApiTests(TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response.data["receiver_number"], "0784654328")
 
+
+    def test_only_one_pending_payment_can_be_submitted_for_an_invoice(self):
+        invoice = SchoolInvoice.objects.create(
+            school=self.school, number="ZEDU-EC-004", currency="USD",
+            subtotal=Decimal("25.00"), tax=Decimal("0.00"), total=Decimal("25.00"),
+            status=SchoolInvoice.Status.ISSUED,
+        )
+        PaymentRecord.objects.create(
+            invoice=invoice, provider="ecocash", provider_reference="EC444555666",
+            amount=invoice.total, currency=invoice.currency,
+        )
+        self.client.force_authenticate(self.school_admin)
+        response = self.client.post(
+            f"/api/schools/billing/invoices/{invoice.id}/payments/",
+            {"provider_reference": "EC777888999"}, format="json",
+        )
+        self.assertEqual(response.status_code, 409)
+
+    def test_rejected_payment_does_not_mark_invoice_paid(self):
+        invoice = SchoolInvoice.objects.create(
+            school=self.school, number="ZEDU-EC-005", currency="USD",
+            subtotal=Decimal("25.00"), tax=Decimal("0.00"), total=Decimal("25.00"),
+            status=SchoolInvoice.Status.ISSUED,
+        )
+        payment = PaymentRecord.objects.create(
+            invoice=invoice, provider="ecocash", provider_reference="EC000111222",
+            amount=invoice.total, currency=invoice.currency,
+        )
+        self.client.force_authenticate(self.platform_admin)
+        response = self.client.post(
+            f"/api/schools/billing/payments/{payment.id}/verify/",
+            {"decision": "reject"}, format="json",
+        )
+        self.assertEqual(response.status_code, 200)
+        payment.refresh_from_db()
+        invoice.refresh_from_db()
+        self.assertEqual(payment.status, PaymentRecord.Status.FAILED)
+        self.assertEqual(invoice.status, SchoolInvoice.Status.ISSUED)
+        self.assertIsNone(invoice.paid_at)
+
     def test_platform_admin_cannot_assign_subscription_to_unapproved_school(self):
         pending = School.objects.create(
             name="Pending Billing School", slug="pending-billing-school",
