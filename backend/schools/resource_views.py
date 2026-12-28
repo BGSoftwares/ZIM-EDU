@@ -11,7 +11,7 @@ from rest_framework.views import APIView
 from accounts.models import AuditEvent
 from accounts.permissions import IsApprovedSchoolMember
 from .models import LearningResource
-from .academic_models import Enrollment, TeacherAllocation, ParentStudentLink
+from .academic_models import Enrollment, TeacherAllocation, ParentStudentLink, Subject, Grade, ClassGroup, AcademicYear
 
 
 MAX_RESOURCE_BYTES = 50 * 1024 * 1024
@@ -114,12 +114,11 @@ class LearningResourceListCreateView(APIView):
             return Response({"category": "Choose a valid resource category."}, status=status.HTTP_400_BAD_REQUEST)
         links = {"subject": "Subject", "grade": "Grade", "class_group": "ClassGroup", "academic_year": "AcademicYear"}
         related = {}
-        for field, model_name in links.items():
+        for field, model in links.items():
             raw = request.data.get(field)
             if raw in (None, ""):
                 related[field] = None
                 continue
-            model = __import__("schools.academic_models", fromlist=[model_name]).__dict__[model_name]
             try:
                 related[field] = model.objects.get(pk=raw, school_id=user.school_id)
             except (model.DoesNotExist, ValueError, TypeError):
@@ -161,7 +160,8 @@ class LearningResourceReviewView(APIView):
             "archive": LearningResource.Status.ARCHIVED,
         }[decision]
         item.save(update_fields=["reviewed_by", "reviewed_at", "review_note", "status", "updated_at"])
-        AuditEvent.objects.create(actor=user, school=user.school, action=f"resource.{decision}d" if decision != "archive" else "resource.archived",
+        action = {"publish": "resource.published", "reject": "resource.rejected", "archive": "resource.archived"}[decision]
+        AuditEvent.objects.create(actor=user, school=user.school, action=action,
             target_type="LearningResource", target_id=str(item.id), metadata={"note": note})
         return Response(resource_payload(item))
 
