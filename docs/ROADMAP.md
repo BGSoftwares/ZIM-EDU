@@ -15,9 +15,9 @@
 - [x] Initial school membership isolation tests.
 - [x] Audit events for school lifecycle and member creation.
 - [x] Password reset through expiring email tokens and secure confirmation.
-- [ ] Email verification for newly created accounts.
-- [ ] MFA for privileged users.
-- [ ] Complete object-level tenant policy for future academic, content, finance and reporting models.
+- [x] Email verification for newly created accounts.
+- [x] MFA enrollment and challenge flows for privileged users.
+- [ ] Complete object-level tenant policy for future finance and any newly introduced models.
 
 ## Milestone 2 — Academic configuration
 - [x] School-scoped academic years and terms.
@@ -46,10 +46,11 @@
 - [x] Generated practice questions clearly labelled as AI-created.
 
 ## Milestone 6 — Commercial operations
-- [ ] Configurable subscription plans and subject entitlements.
-- [ ] Payment provider integration and server-side verification.
-- [ ] Invoice and receipt records.
-- [ ] Auditable school partnership allocation ledger.
+- [x] Configurable subscription plans with currency, billing interval, student limit and feature metadata.
+- [ ] Payment provider integration and server-side verification (payment records are read-only until a verified provider is integrated).
+- [x] School subscriptions with one-current-subscription enforcement and school-scoped visibility.
+- [x] Invoice issuance with server-calculated totals and school-scoped visibility.
+- [ ] Receipts, auditable school partnership allocation ledger and subscription entitlement enforcement.
 
 ## Milestone 7 — Production readiness
 - [x] Container build definitions and a Docker Compose deployment baseline for PostgreSQL, Django/Gunicorn and the React/Nginx frontend.
@@ -57,7 +58,9 @@
 - [ ] CI/CD, automated backup scheduling and restore drill.
 - [ ] Database backups and restore drill.
 - [ ] Security, accessibility and performance testing.
-- [ ] Monitoring, alerting and operational documentation.
+- [ ] Monitoring and alerting.
+- [x] Operational release and incident-response documentation.
+- [x] Database-aware readiness endpoint with safe failure responses and tests.
 
 ## Definition of done
 A feature is complete only when backend authorization, validation, tests, frontend integration, error states and documentation are in place. Mock data and visual placeholders do not count as production functionality.
