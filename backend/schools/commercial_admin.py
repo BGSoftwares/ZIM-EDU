@@ -1,4 +1,6 @@
-from django.contrib import admin
+from django.contrib import admin, messages
+from django.db import transaction
+from django.utils import timezone
 from .commercial_models import SubscriptionPlan, SchoolSubscription, SchoolInvoice, PaymentRecord
 
 
@@ -30,4 +32,35 @@ class PaymentRecordAdmin(admin.ModelAdmin):
     list_display = ("provider_reference", "invoice", "amount", "currency", "status", "verified_at")
     list_filter = ("status", "provider", "currency")
     search_fields = ("provider_reference", "invoice__number")
-    readonly_fields = ("provider", "provider_reference", "amount", "currency", "status", "verified_at", "created_at")
+    readonly_fields = ("provider", "provider_reference", "amount", "currency", "status", "verified_at", "verified_by", "created_at")
+    actions = ("verify_ecocash_payments",)
+
+    @admin.action(description="Verify selected EcoCash payments and mark invoices paid")
+    def verify_ecocash_payments(self, request, queryset):
+        if not (request.user.is_superuser or getattr(request.user, "role", None) == "super_admin"):
+            self.message_user(request, "Platform administrator access is required.", level=messages.ERROR)
+            return
+        verified = 0
+        skipped = 0
+        for candidate in queryset.filter(provider="ecocash", status="pending").select_related("invoice"):
+            with transaction.atomic():
+                payment = type(candidate).objects.select_for_update().select_related("invoice").get(pk=candidate.pk)
+                invoice = type(payment.invoice).objects.select_for_update().get(pk=payment.invoice_id)
+                if payment.status != "pending" or invoice.status != "issued" or payment.amount != invoice.total or payment.currency != invoice.currency:
+                    skipped += 1
+                    continue
+                payment.status = "succeeded"
+                payment.verified_at = timezone.now()
+                payment.verified_by = request.user
+                payment.save(update_fields=("status", "verified_at", "verified_by"))
+                invoice.status = "paid"
+                invoice.paid_at = payment.verified_at
+                invoice.save(update_fields=("status", "paid_at"))
+                verified += 1
+        self.message_user(request, f"Verified {verified} payment(s); skipped {skipped} payment(s).", level=messages.SUCCESS if verified else messages.WARNING)
+
+    def has_view_permission(self, request, obj=None):
+        return bool(request.user.is_superuser or getattr(request.user, "role", None) == "super_admin")
+
+    def has_change_permission(self, request, obj=None):
+        return bool(request.user.is_superuser or getattr(request.user, "role", None) == "super_admin")
