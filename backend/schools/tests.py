@@ -92,3 +92,55 @@ class SchoolTenantIsolationTests(TestCase):
     def test_student_cannot_list_school_members(self):
         self.client.force_authenticate(self.student_a)
         self.assertEqual(self.client.get("/api/schools/members/").status_code, 403)
+
+
+from datetime import date
+from django.contrib.auth import get_user_model
+from django.test import TestCase
+from rest_framework.test import APIClient
+from .models import School
+from .academic_models import AcademicYear, Curriculum, Subject, ClassGroup, Grade, EducationLevel
+from accounts.models import AuditEvent
+
+User = get_user_model()
+
+
+class AcademicConfigurationApiTests(TestCase):
+    def setUp(self):
+        self.client = APIClient()
+        self.school = School.objects.create(name="Academic Test School", slug="academic-test", contact_email="office@academic.test", status=School.Status.APPROVED)
+        self.other_school = School.objects.create(name="Other Academic School", slug="other-academic", contact_email="office@other.test", status=School.Status.APPROVED)
+        self.admin = User.objects.create_user(username="academicadmin", email="admin@academic.test", password="Strong-admin-pass-123", role=User.Role.SCHOOL_ADMIN, school=self.school)
+        self.year = AcademicYear.objects.create(school=self.school, name="2027", start_date=date(2027, 1, 1), end_date=date(2027, 12, 31), is_current=True)
+        self.client.force_authenticate(self.admin)
+
+    def test_school_admin_can_create_curriculum_in_own_school(self):
+        response = self.client.post("/api/schools/academic/curricula/", {
+            "name": "ZIMSEC", "code": "zimsec", "pathway": "zimsec",
+        }, format="json")
+        self.assertEqual(response.status_code, 201)
+        self.assertEqual(response.data["name"], "ZIMSEC")
+        self.assertEqual(Curriculum.objects.get(code="zimsec").school_id, self.school.id)
+
+    def test_school_admin_only_lists_own_academic_years(self):
+        AcademicYear.objects.create(school=self.other_school, name="2027", start_date=date(2027, 1, 1), end_date=date(2027, 12, 31))
+        response = self.client.get("/api/schools/academic/academic-years/")
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(len(response.data), 1)
+        self.assertEqual(response.data[0]["name"], "2027")
+
+    def test_cross_school_curriculum_reference_is_rejected(self):
+        foreign = Curriculum.objects.create(school=self.other_school, name="Foreign", code="foreign")
+        response = self.client.post("/api/schools/academic/subjects/", {
+            "curriculum": foreign.id, "name": "Mathematics",
+        }, format="json")
+        self.assertEqual(response.status_code, 400)
+        self.assertFalse(Subject.objects.filter(name="Mathematics").exists())
+
+    def test_non_school_admin_cannot_manage_academic_configuration(self):
+        student = User.objects.create_user(username="academicstudent", email="student@academic.test", password="Strong-student-pass-123", role=User.Role.STUDENT, school=self.school)
+        self.client.force_authenticate(student)
+        response = self.client.post("/api/schools/academic/curricula/", {
+            "name": "Blocked", "code": "blocked", "pathway": "zimsec",
+        }, format="json")
+        self.assertEqual(response.status_code, 403)
