@@ -326,3 +326,96 @@ class CommercialOperationsApiTests(TestCase):
         }, format="json")
         self.assertEqual(response.status_code, 400)
         self.assertEqual(SchoolSubscription.objects.count(), 0)
+
+
+    def test_finance_report_reconciles_invoice_and_verified_payment_totals(self):
+        paid = SchoolInvoice.objects.create(
+            school=self.school, number="ZEDU-FIN-PAID", currency="USD",
+            subtotal=Decimal("20.00"), tax=Decimal("0.00"), total=Decimal("20.00"),
+            status=SchoolInvoice.Status.PAID, paid_at=timezone.now(),
+        )
+        issued = SchoolInvoice.objects.create(
+            school=self.school, number="ZEDU-FIN-OPEN", currency="USD",
+            subtotal=Decimal("15.00"), tax=Decimal("0.00"), total=Decimal("15.00"),
+            status=SchoolInvoice.Status.ISSUED,
+        )
+        PaymentRecord.objects.create(
+            invoice=paid, provider="ecocash", provider_reference="FIN-PAID-001",
+            amount=Decimal("20.00"), currency="USD",
+            status=PaymentRecord.Status.SUCCEEDED, verified_at=timezone.now(),
+            verified_by=self.platform_admin,
+        )
+        PaymentRecord.objects.create(
+            invoice=issued, provider="ecocash", provider_reference="FIN-PENDING-001",
+            amount=Decimal("15.00"), currency="USD",
+            status=PaymentRecord.Status.PENDING,
+        )
+        self.client.force_authenticate(self.platform_admin)
+        response = self.client.get("/api/schools/billing/reports/finance/")
+        self.assertEqual(response.status_code, 200)
+        summary = response.data["currency_summaries"][0]
+        self.assertEqual(summary["currency"], "USD")
+        self.assertEqual(summary["invoice_count"], 2)
+        self.assertEqual(summary["paid_total"], "20.00")
+        self.assertEqual(summary["outstanding_total"], "15.00")
+        self.assertEqual(summary["received_total"], "20.00")
+        self.assertEqual(summary["pending_payment_total"], "15.00")
+        self.assertEqual(len(response.data["recent_payments"]), 2)
+        self.assertEqual(response.data["recent_payments"][0]["verified_by"], "billingroot")
+        self.assertEqual(response.data["outstanding_invoices"][0]["number"], "ZEDU-FIN-OPEN")
+
+    def test_school_finance_report_is_limited_to_own_school(self):
+        own = SchoolInvoice.objects.create(
+            school=self.school, number="ZEDU-FIN-OWN", currency="USD",
+            subtotal=Decimal("12.00"), tax=Decimal("0.00"), total=Decimal("12.00"),
+            status=SchoolInvoice.Status.ISSUED,
+        )
+        SchoolInvoice.objects.create(
+            school=self.other_school, number="ZEDU-FIN-OTHER", currency="USD",
+            subtotal=Decimal("99.00"), tax=Decimal("0.00"), total=Decimal("99.00"),
+            status=SchoolInvoice.Status.ISSUED,
+        )
+        self.client.force_authenticate(self.school_admin)
+        response = self.client.get("/api/schools/billing/reports/finance/")
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.data["currency_summaries"][0]["outstanding_total"], "12.00")
+        self.assertEqual([row["number"] for row in response.data["outstanding_invoices"]], [own.number])
+
+    def test_non_school_and_non_platform_users_cannot_view_finance_report(self):
+        teacher = User.objects.create_user(
+            username="financeteacher", email="financeteacher@example.test",
+            password="Strong-teacher-pass-123", role=User.Role.TEACHER,
+            school=self.school,
+        )
+        self.client.force_authenticate(teacher)
+        response = self.client.get("/api/schools/billing/reports/finance/")
+        self.assertEqual(response.status_code, 403)
+
+    def test_finance_report_rejects_invalid_date_range(self):
+        self.client.force_authenticate(self.platform_admin)
+        response = self.client.get("/api/schools/billing/reports/finance/?from=2026-13-01")
+        self.assertEqual(response.status_code, 400)
+        response = self.client.get("/api/schools/billing/reports/finance/?from=2026-12-20&to=2026-12-01")
+        self.assertEqual(response.status_code, 400)
+
+    def test_platform_admin_can_monitor_expiring_subscriptions(self):
+        expiring = SchoolSubscription.objects.create(
+            school=self.school, plan=self.plan, status=SchoolSubscription.Status.ACTIVE,
+            starts_at=timezone.now() - timezone.timedelta(days=20),
+            ends_at=timezone.now() + timezone.timedelta(days=5),
+        )
+        SchoolSubscription.objects.create(
+            school=self.other_school, plan=self.plan, status=SchoolSubscription.Status.ACTIVE,
+            starts_at=timezone.now() - timezone.timedelta(days=20),
+            ends_at=timezone.now() + timezone.timedelta(days=10),
+        )
+        self.client.force_authenticate(self.platform_admin)
+        response = self.client.get("/api/schools/billing/subscriptions/renewal-watch/?days=7")
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual([row["id"] for row in response.data["subscriptions"]], [expiring.id])
+        self.assertEqual(response.data["subscriptions"][0]["days_remaining"], 5)
+
+    def test_school_admin_cannot_access_platform_renewal_watchlist(self):
+        self.client.force_authenticate(self.school_admin)
+        response = self.client.get("/api/schools/billing/subscriptions/renewal-watch/")
+        self.assertEqual(response.status_code, 403)
