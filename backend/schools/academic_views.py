@@ -12,6 +12,8 @@ class IsSchoolAcademicManager(permissions.BasePermission):
             return False
         if user.is_superuser or user.role == "super_admin":
             return request.method in permissions.SAFE_METHODS
+        if user.role == "content_manager":
+            return request.method in permissions.SAFE_METHODS and bool(user.school_id and user.school.status == "approved")
         return user.role == "school_admin" and bool(user.school_id and user.school.status == "approved")
 
 

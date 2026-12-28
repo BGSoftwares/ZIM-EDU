@@ -315,3 +315,113 @@ class LearningResourceApiTests(TestCase):
         }, format="multipart")
         self.assertEqual(response.status_code, 400)
         self.assertFalse(LearningResource.objects.exists())
+
+
+    def test_class_resource_inherits_grade_and_academic_year(self):
+        self.client.force_authenticate(self.admin)
+        response = self.upload()
+        self.assertEqual(response.status_code, 201)
+        resource = LearningResource.objects.get(pk=response.data["id"])
+        self.assertEqual(resource.grade_id, self.group.grade_id)
+        self.assertEqual(resource.academic_year_id, self.group.academic_year_id)
+
+    def test_rejection_requires_a_reason_and_pending_item_cannot_be_republished(self):
+        self.client.force_authenticate(self.admin)
+        response = self.upload()
+        resource_id = response.data["id"]
+        missing_note = self.client.post(
+            f"/api/schools/resources/{resource_id}/review/",
+            {"decision": "reject", "note": "   "}, format="json",
+        )
+        self.assertEqual(missing_note.status_code, 400)
+        rejected = self.client.post(
+            f"/api/schools/resources/{resource_id}/review/",
+            {"decision": "reject", "note": "Outdated syllabus edition."}, format="json",
+        )
+        self.assertEqual(rejected.status_code, 200)
+        self.assertEqual(rejected.data["status"], LearningResource.Status.REJECTED)
+        self.assertEqual(rejected.data["review_note"], "Outdated syllabus edition.")
+        republish = self.client.post(
+            f"/api/schools/resources/{resource_id}/review/",
+            {"decision": "publish"}, format="json",
+        )
+        self.assertEqual(republish.status_code, 409)
+
+    def test_content_manager_can_upload_within_own_school(self):
+        manager = User.objects.create_user(
+            username="resourcecontentmanager", email="contentmanager@resource.test",
+            password="Strong-content-pass-123", role=User.Role.CONTENT_MANAGER,
+            school=self.school,
+        )
+        self.client.force_authenticate(manager)
+        response = self.upload()
+        self.assertEqual(response.status_code, 201)
+        self.assertEqual(LearningResource.objects.get(pk=response.data["id"]).school_id, self.school.id)
+
+    def test_grade_filter_is_applied_and_invalid_id_is_rejected(self):
+        self.client.force_authenticate(self.admin)
+        self.upload()
+        filtered = self.client.get(f"/api/schools/resources/?grade={self.group.grade_id}")
+        self.assertEqual(filtered.status_code, 200)
+        self.assertEqual(len(filtered.data), 1)
+        invalid = self.client.get("/api/schools/resources/?grade=not-a-number")
+        self.assertEqual(invalid.status_code, 400)
+
+    def test_subject_from_another_curriculum_is_rejected_for_grade(self):
+        self.client.force_authenticate(self.admin)
+        other_curriculum = Curriculum.objects.create(
+            school=self.school, name="Cambridge", code="cambridge", pathway="cambridge",
+        )
+        foreign_subject = Subject.objects.create(
+            school=self.school, curriculum=other_curriculum, name="Cambridge Biology",
+        )
+        response = self.upload(subject=str(foreign_subject.id))
+        self.assertEqual(response.status_code, 400)
+        self.assertIn("subject", response.data)
+        self.assertFalse(LearningResource.objects.exists())
+
+    def test_download_count_increments_and_response_is_attachment(self):
+        self.client.force_authenticate(self.admin)
+        response = self.upload()
+        resource = LearningResource.objects.get(pk=response.data["id"])
+        self.client.get(f"/api/schools/resources/{resource.id}/download/")
+        resource.refresh_from_db()
+        self.assertEqual(resource.download_count, 1)
+        self.assertEqual(
+            self.client.get(f"/api/schools/resources/{resource.id}/download/").get("X-Content-Type-Options"),
+            "nosniff",
+        )
+
+
+class ContentManagerAcademicReadOnlyTests(TestCase):
+    def setUp(self):
+        self.client = APIClient()
+        self.school = School.objects.create(
+            name="Content Metadata School", slug="content-metadata",
+            contact_email="metadata@content.test", status=School.Status.APPROVED,
+        )
+        self.manager = User.objects.create_user(
+            username="metadata_manager", email="metadata-manager@content.test",
+            password="Strong-content-pass-123", role=User.Role.CONTENT_MANAGER,
+            school=self.school,
+        )
+        self.curriculum = Curriculum.objects.create(
+            school=self.school, name="ZIMSEC", code="zimsec",
+        )
+
+    def test_content_manager_can_read_school_subject_metadata(self):
+        Subject.objects.create(
+            school=self.school, curriculum=self.curriculum, name="Agriculture",
+        )
+        self.client.force_authenticate(self.manager)
+        response = self.client.get("/api/schools/academic/subjects/")
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual([item["name"] for item in response.data], ["Agriculture"])
+
+    def test_content_manager_cannot_change_academic_configuration(self):
+        self.client.force_authenticate(self.manager)
+        response = self.client.post("/api/schools/academic/subjects/", {
+            "curriculum": self.curriculum.id, "name": "Unauthorised subject",
+        }, format="json")
+        self.assertEqual(response.status_code, 403)
+        self.assertFalse(Subject.objects.filter(name="Unauthorised subject").exists())

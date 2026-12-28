@@ -112,3 +112,17 @@
 
 .auth-forgot-link{align-self:flex-end;border:0;background:transparent;padding:0;color:var(--wine);font-size:11px;font-weight:700;cursor:pointer}
 .auth-forgot-link:hover{text-decoration:underline}
+
+
+/* Resource library metadata and catalogue controls */
+.resource-upload-form{grid-template-columns:repeat(2,minmax(0,1fr))}
+.resource-upload-form label{min-width:0}
+.resource-upload-form select{min-height:38px}
+.resource-filter-controls{display:flex;align-items:center;gap:8px;min-width:0}
+.resource-filter-controls .admin-search{min-width:190px}
+.resource-filter-controls select,.resource-catalog-toolbar select{border:1px solid #e7dfe3;border-radius:6px;background:#fff;padding:9px 10px;color:#554952;font:inherit;font-size:11px;min-width:130px}
+.resource-catalog-toolbar{display:flex;align-items:center;gap:10px;margin:14px 0}
+.resource-catalog-toolbar .admin-search{flex:1;min-width:0}
+.resource-catalog-toolbar .admin-search input{width:100%;min-width:0}
+.resource-actions button:disabled{opacity:.45;cursor:wait}
+@media(max-width:760px){.resource-filter-controls{width:100%;flex-wrap:wrap}.resource-filter-controls .admin-search{flex:1 1 100%;min-width:0}.resource-filter-controls select{flex:1;min-width:0}.resource-toolbar{align-items:flex-start;flex-direction:column}.resource-catalog-toolbar{align-items:stretch;flex-direction:column}.resource-upload-form{grid-template-columns:1fr}}
