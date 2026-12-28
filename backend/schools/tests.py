@@ -391,3 +391,37 @@ class LearningResourceApiTests(TestCase):
             self.client.get(f"/api/schools/resources/{resource.id}/download/").get("X-Content-Type-Options"),
             "nosniff",
         )
+
+
+class ContentManagerAcademicReadOnlyTests(TestCase):
+    def setUp(self):
+        self.client = APIClient()
+        self.school = School.objects.create(
+            name="Content Metadata School", slug="content-metadata",
+            contact_email="metadata@content.test", status=School.Status.APPROVED,
+        )
+        self.manager = User.objects.create_user(
+            username="metadata_manager", email="metadata-manager@content.test",
+            password="Strong-content-pass-123", role=User.Role.CONTENT_MANAGER,
+            school=self.school,
+        )
+        self.curriculum = Curriculum.objects.create(
+            school=self.school, name="ZIMSEC", code="zimsec",
+        )
+
+    def test_content_manager_can_read_school_subject_metadata(self):
+        Subject.objects.create(
+            school=self.school, curriculum=self.curriculum, name="Agriculture",
+        )
+        self.client.force_authenticate(self.manager)
+        response = self.client.get("/api/schools/academic/subjects/")
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual([item["name"] for item in response.data], ["Agriculture"])
+
+    def test_content_manager_cannot_change_academic_configuration(self):
+        self.client.force_authenticate(self.manager)
+        response = self.client.post("/api/schools/academic/subjects/", {
+            "curriculum": self.curriculum.id, "name": "Unauthorised subject",
+        }, format="json")
+        self.assertEqual(response.status_code, 403)
+        self.assertFalse(Subject.objects.filter(name="Unauthorised subject").exists())
