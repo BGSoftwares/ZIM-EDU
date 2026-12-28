@@ -11,7 +11,7 @@ import MfaSettings from "./MfaSettings";
 
 type Member = { id: number; username: string; email: string; first_name: string; last_name: string; phone_number?: string; role: string; is_active: boolean; must_change_password: boolean };
 type SchoolUser = { username: string; first_name?: string; last_name?: string; role: string; school_name?: string };
-type NewMember = { first_name: string; last_name: string; username: string; email: string; phone_number: string; role: "teacher" | "student" | "parent"; password: string };
+type NewMember = { first_name: string; last_name: string; username: string; email: string; phone_number: string; role: "teacher" | "student" | "parent" | "finance_officer"; password: string };
 const emptyForm: NewMember = { first_name: "", last_name: "", username: "", email: "", phone_number: "", role: "teacher", password: "" };
 
 export default function SchoolAdminDashboard({ user, onLogout }: { user: SchoolUser; onLogout: () => void }) {
@@ -99,7 +99,7 @@ export default function SchoolAdminDashboard({ user, onLogout }: { user: SchoolU
           <label>Username<input required maxLength={150} value={form.username} onChange={event => setForm({ ...form, username: event.target.value })}/></label>
           <label>Email<input required type="email" value={form.email} onChange={event => setForm({ ...form, email: event.target.value })}/></label>
           <label>Phone number<input value={form.phone_number} onChange={event => setForm({ ...form, phone_number: event.target.value })}/></label>
-          <label>Role<select value={form.role} onChange={event => setForm({ ...form, role: event.target.value as NewMember["role"] })}><option value="teacher">Teacher</option><option value="student">Student</option><option value="parent">Parent / guardian</option></select></label>
+          <label>Role<select value={form.role} onChange={event => setForm({ ...form, role: event.target.value as NewMember["role"] })}><option value="teacher">Teacher</option><option value="student">Student</option><option value="parent">Parent / guardian</option><option value="finance_officer">Finance officer</option></select></label>
           <label className="member-password">Temporary password<input required minLength={10} type="password" autoComplete="new-password" value={form.password} onChange={event => setForm({ ...form, password: event.target.value })}/></label>
           <div className="member-form-actions"><small>New accounts must change this password at first sign-in.</small><button className="button" type="submit" disabled={saving}>{saving ? "Creating…" : "Create account"}</button></div>
         </form>}
