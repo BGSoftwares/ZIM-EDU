@@ -24,11 +24,11 @@ export default function AcademicOperationsPanel({role}:{role:Role}){
    if(!a.ok)throw new Error(await readApiError(a,"Unable to load attendance records."));
    const td=await t.json(),ad=await a.json();setSlots(Array.isArray(td.entries)?td.entries:[]);setSessions(Array.isArray(ad.sessions)?ad.sessions:[]);
    if(role==="school_admin"){
-    const [c,s,al]=await Promise.all([apiFetch("/schools/academic/classes/"),apiFetch("/schools/academic/subjects/"),apiFetch("/schools/academic/teacher-allocations/")]);
-    if(!c.ok||!s.ok||!al.ok)throw new Error("Unable to load academic configuration for timetable management.");
-    const cd=await c.json(),sd=await s.json(),ald=await al.json();
+    const [c,s,m]=await Promise.all([apiFetch("/schools/academic/classes/"),apiFetch("/schools/academic/subjects/"),apiFetch("/schools/members/")]);
+    if(!c.ok||!s.ok||!m.ok)throw new Error("Unable to load academic configuration for timetable management.");
+    const cd=await c.json(),sd=await s.json(),md=await m.json();
     setClasses((cd||[]).map((x:any)=>({id:x.id,name:x.name})));setSubjects((sd||[]).map((x:any)=>({id:x.id,name:x.name})));
-    setTeachers((ald||[]).map((x:any)=>({id:x.teacher,name:x.teacher_name||x.teacher_username||("Teacher #"+x.teacher)})).filter((x:any,i:number,arr:any[])=>arr.findIndex(y=>y.id===x.id)===i));
+    setTeachers((md||[]).filter((x:any)=>x.role==="teacher"&&x.is_active).map((x:any)=>({id:x.id,name:[x.first_name,x.last_name].filter(Boolean).join(" ")||x.username})));
    }else if(role==="teacher"){
     const r=await apiFetch("/schools/academic/teacher-overview/");if(!r.ok)throw new Error(await readApiError(r,"Unable to load your teaching allocations."));
     const d=await r.json();setClasses((d.assignments||[]).map((x:any)=>({id:x.class_group_id,name:x.class_name})).filter((x:any,i:number,arr:any[])=>arr.findIndex(y=>y.id===x.id)===i));
@@ -54,7 +54,7 @@ export default function AcademicOperationsPanel({role}:{role:Role}){
   setError("");try{const r=await apiFetch("/schools/academic/timetable/?id="+id,{method:"DELETE"});if(!r.ok)throw new Error(await readApiError(r,"Unable to remove timetable entry."));setNotice("Timetable entry removed.");await load();}
   catch(e){setError(e instanceof Error?e.message:"Unable to remove timetable entry.");}
  }
- async function saveAttendance(event:React.FormEvent<HTMLFormElement>){
+ async function saveAttendance(event:FormEvent<HTMLFormElement>){
   event.preventDefault();setSaving(true);setError("");setNotice("");
   try{const r=await apiFetch("/schools/academic/attendance/",{method:"POST",body:JSON.stringify({class_group:classId,...attendance,records:roster.map(x=>({student_id:x.student_id,status:marks[x.student_id]||"present"}))})});if(!r.ok)throw new Error(await readApiError(r,"Unable to save attendance."));setNotice("Attendance register saved.");await load();}
   catch(e){setError(e instanceof Error?e.message:"Unable to save attendance.");}finally{setSaving(false);}
@@ -65,7 +65,7 @@ export default function AcademicOperationsPanel({role}:{role:Role}){
   {role==="school_admin"&&<><h3>Create timetable lesson</h3><form className="member-form" onSubmit={saveSlot}>
    <label>Class<select required value={slot.class_group} onChange={e=>setSlot({...slot,class_group:e.target.value})}><option value="">Select class</option>{classes.map(x=><option key={x.id} value={x.id}>{x.name}</option>)}</select></label>
    <label>Subject<select required value={slot.subject} onChange={e=>setSlot({...slot,subject:e.target.value})}><option value="">Select subject</option>{subjects.map(x=><option key={x.id} value={x.id}>{x.name}</option>)}</select></label>
-   <label>Teacher allocation<select required value={slot.teacher} onChange={e=>setSlot({...slot,teacher:e.target.value})}><option value="">Select teacher ID</option>{teachers.map(x=><option key={x.id} value={x.id}>{x.name}</option>)}</select></label>
+   <label>Teacher allocation<select required value={slot.teacher} onChange={e=>setSlot({...slot,teacher:e.target.value})}><option value="">Select teacher</option>{teachers.map(x=><option key={x.id} value={x.id}>{x.name}</option>)}</select></label>
    <label>Day<select value={slot.weekday} onChange={e=>setSlot({...slot,weekday:e.target.value})}>{days.map((x,i)=><option key={x} value={i}>{x}</option>)}</select></label>
    <label>Start time<input type="time" required value={slot.start_time} onChange={e=>setSlot({...slot,start_time:e.target.value})}/></label>
    <label>End time<input type="time" required value={slot.end_time} onChange={e=>setSlot({...slot,end_time:e.target.value})}/></label>
