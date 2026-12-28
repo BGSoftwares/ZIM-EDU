@@ -198,7 +198,7 @@ def request_tutor_completion(messages, sources, mode):
     api_key = getattr(settings, "AI_API_KEY", "").strip()
     endpoint = getattr(settings, "AI_CHAT_COMPLETIONS_URL", "").strip()
     model = getattr(settings, "AI_MODEL", "").strip()
-    if not api_key or not endpoint or not model:
+    if getattr(settings, "AI_PROVIDER", "") != "openai_compatible" or not api_key or not endpoint or not model:
         raise RuntimeError("The AI tutor is not configured yet. A school platform administrator must configure the AI provider on the server.")
     payload = {
         "model": model,
