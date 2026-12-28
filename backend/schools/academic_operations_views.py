@@ -85,11 +85,18 @@ class TimetableView(APIView):
             weekday = int(data.get("weekday"))
             start_time, end_time = parse_time(str(data.get("start_time", ""))), parse_time(str(data.get("end_time", "")))
             room = str(data.get("room", "")).strip()
-            effective_from = parse_date(data.get("effective_from")) if data.get("effective_from") else None
-            effective_to = parse_date(data.get("effective_to")) if data.get("effective_to") else None
+            raw_from, raw_to = data.get("effective_from"), data.get("effective_to")
+            effective_from = parse_date(raw_from) if raw_from else None
+            effective_to = parse_date(raw_to) if raw_to else None
+            if (raw_from and effective_from is None) or (raw_to and effective_to is None):
+                raise ValueError
             if weekday not in range(7) or not start_time or not end_time or end_time <= start_time or len(room) > 80:
                 raise ValueError
             if effective_from and effective_to and effective_to < effective_from:
+                raise ValueError
+            if effective_from and (effective_from < group.academic_year.start_date or effective_from > group.academic_year.end_date):
+                raise ValueError
+            if effective_to and (effective_to < group.academic_year.start_date or effective_to > group.academic_year.end_date):
                 raise ValueError
         except (ValueError, TypeError, ClassGroup.DoesNotExist, Subject.DoesNotExist):
             return Response({"detail": "Select a valid school class, subject, teacher, weekday and time range."}, status=400)
@@ -151,6 +158,8 @@ class AttendanceView(APIView):
             if not parsed:
                 return Response({"detail": "to must use YYYY-MM-DD."}, status=400)
             qs = qs.filter(session_date__lte=parsed)
+        if date_from and date_to and parse_date(date_from) > parse_date(date_to):
+            return Response({"detail": "The from date cannot be later than the to date."}, status=400)
         if class_id and user.role in ("school_admin", "teacher") and request.query_params.get("roster") == "1":
             try:
                 group = ClassGroup.objects.get(pk=int(class_id), school_id=user.school_id, is_active=True)
@@ -210,6 +219,8 @@ class AttendanceView(APIView):
             submitted = data.get("records")
             if not session_date or len(period) > 60 or len(notes) > 500 or not isinstance(submitted, list) or not submitted:
                 raise ValueError
+            if session_date < group.academic_year.start_date or session_date > group.academic_year.end_date:
+                return Response({"detail": "Attendance date must fall within the class academic year."}, status=400)
         except (ValueError, TypeError, ClassGroup.DoesNotExist, Subject.DoesNotExist):
             return Response({"detail": "Provide a valid class, date, period, optional subject and attendance record list."}, status=400)
         if user.role == "teacher" and not _teacher_can_access(user, group, subject):
