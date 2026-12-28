@@ -55,3 +55,21 @@ class AttendanceRecordAdmin(admin.ModelAdmin):
     list_filter = ("school", "status")
     search_fields = ("school__name", "enrollment__student__username", "enrollment__student__last_name")
     readonly_fields = tuple(field.name for field in AttendanceRecord._meta.fields)
+
+
+from .report_models import ReportCard, ReportCardSubjectResult
+
+
+@admin.register(ReportCard)
+class ReportCardAdmin(admin.ModelAdmin):
+    list_display = ("student", "class_group", "term", "status", "published_at")
+    list_filter = ("school", "status", "term")
+    search_fields = ("student__username", "student__first_name", "student__last_name", "class_group__name")
+    readonly_fields = tuple(field.name for field in ReportCard._meta.fields)
+
+
+@admin.register(ReportCardSubjectResult)
+class ReportCardSubjectResultAdmin(admin.ModelAdmin):
+    list_display = ("report_card", "subject", "marks_obtained", "maximum_marks", "entered_by")
+    list_filter = ("report_card__school", "subject")
+    readonly_fields = tuple(field.name for field in ReportCardSubjectResult._meta.fields)

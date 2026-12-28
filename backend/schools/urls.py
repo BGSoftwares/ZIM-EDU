@@ -12,6 +12,7 @@ from .payout_views import PartnerPayoutView, PartnerPayoutActionView, PartnerFin
 from .academic_operations_views import TimetableView, AttendanceView
 from .learner_transition_views import LearnerTransitionView
 from .accounting_views import SchoolCashbookView, SchoolCashbookExportView
+from .report_views import ReportCardListView, ReportCardGenerateView, ReportCardSubjectResultView, ReportCardCommentView, ReportCardPublishView, ReportCardDetailView
 from .assessment_views import (AssessmentQuestionListCreateView, AssessmentListCreateView, AssessmentPublishView, AssessmentAttemptListCreateView, AssessmentResponseView, AssessmentSubmitView, AssessmentMarkView, AssessmentAttemptDetailView, AssessmentResultsView)
 from .academic_views import (
     TeacherOverviewView, StudentOverviewView, ParentOverviewView,
@@ -68,6 +69,12 @@ urlpatterns = [
     path("academic/teacher-overview/", TeacherOverviewView.as_view(), name="teacher-overview"),
     path("academic/student-overview/", StudentOverviewView.as_view(), name="student-overview"),
     path("academic/parent-overview/", ParentOverviewView.as_view(), name="parent-overview"),
+    path("report-cards/", ReportCardListView.as_view(), name="report-cards"),
+    path("report-cards/generate/", ReportCardGenerateView.as_view(), name="report-cards-generate"),
+    path("report-cards/subject-results/", ReportCardSubjectResultView.as_view(), name="report-card-subject-results"),
+    path("report-cards/<int:report_card_id>/comments/", ReportCardCommentView.as_view(), name="report-card-comments"),
+    path("report-cards/<int:report_card_id>/publish/", ReportCardPublishView.as_view(), name="report-card-publish"),
+    path("report-cards/<int:report_card_id>/", ReportCardDetailView.as_view(), name="report-card-detail"),
     path("assessments/questions/", AssessmentQuestionListCreateView.as_view(), name="assessment-questions"),
     path("assessments/", AssessmentListCreateView.as_view(), name="assessments"),
     path("assessments/results/", AssessmentResultsView.as_view(), name="assessment-results"),

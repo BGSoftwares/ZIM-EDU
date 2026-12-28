@@ -140,3 +140,14 @@ A feature is complete only when backend authorization, validation, tests, fronte
 - [x] Audit successful transitions and integrate a school administrator dashboard panel.
 - [x] Regression tests for authorization, invalid learners, capacity, academic-year rules and tenant isolation.
 - [ ] Graduation/repeat-year decision support and report-card publishing remain separate workflows.
+
+
+## Phase 20 — Report cards, headmaster comments and results publishing
+- [x] Generate idempotent draft report cards for active learners by class and term.
+- [x] Teacher subject-mark entry restricted to allocated subjects and classes.
+- [x] Validate marks, maximum marks, school ownership, curriculum and active enrolment.
+- [x] School-admin review, headmaster comments and controlled publication with audit trail.
+- [x] Students and explicitly linked parents can view published report cards only.
+- [x] Role-aware report-card panels integrated into school admin, teacher, student and parent dashboards.
+- [x] Regression tests for draft generation, marks validation, publication locks and learner/parent privacy.
+- [ ] School-configurable grading bands, weighted assessment aggregation, printable PDF report-card templates and digitally signed transcripts.
