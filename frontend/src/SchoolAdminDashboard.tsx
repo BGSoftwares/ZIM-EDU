@@ -6,6 +6,7 @@ import SchoolCashbookPanel from "./SchoolCashbookPanel";
 import AcademicOperationsPanel from "./AcademicOperationsPanel";
 import LearnerTransitionsPanel from "./LearnerTransitionsPanel";
 import ReportCardsPanel from "./ReportCardsPanel";
+import AcademicGradingPanel from "./AcademicGradingPanel";
 import BillingNotifications from "./BillingNotifications";
 import LearningAnalytics from "./LearningAnalytics";
 import LearningTutor from "./LearningTutor";
@@ -115,6 +116,7 @@ export default function SchoolAdminDashboard({ user, onLogout }: { user: SchoolU
       <BillingPanel />
       <AcademicOperationsPanel role="school_admin" />
       <ReportCardsPanel role="school_admin" />
+      <AcademicGradingPanel />
       <LearnerTransitionsPanel />
       <SchoolCashbookPanel />
       <LearningAnalytics role="school_admin" />
