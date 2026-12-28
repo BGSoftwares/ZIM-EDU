@@ -70,7 +70,7 @@ class Migration(migrations.Migration):
             fields=[
                 ("id", models.BigAutoField(auto_created=True, primary_key=True, serialize=False, verbose_name="ID")),
                 ("excerpt", models.CharField(max_length=700)),
-                ("chunk", models.ForeignKey(on_delete=django.db.models.deletion.PROTECT, related_name="message_links", to="schools.tutorknowledgechunk")),
+                ("chunk", models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.SET_NULL, related_name="message_links", to="schools.tutorknowledgechunk")),
                 ("message", models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name="source_links", to="schools.tutormessage")),
             ],
         ),
