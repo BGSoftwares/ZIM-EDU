@@ -41,7 +41,7 @@ export default function FinanceManagementPanel() {
       if (from) params.set("from", from);
       if (to) params.set("to", to);
       const [financeResponse, renewalResponse] = await Promise.all([
-        apiFetch(`/schools/billing/reports/finance/${params.size ? `?${params.toString()}` : ""}`),
+        apiFetch(`/schools/billing/reports/finance/${params.toString() ? `?${params.toString()}` : ""}`),
         apiFetch(`/schools/billing/subscriptions/renewal-watch/?days=${days}`),
       ]);
       if (!financeResponse.ok) throw new Error(await readApiError(financeResponse, "Unable to load finance report."));
