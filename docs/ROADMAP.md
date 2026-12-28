@@ -52,7 +52,9 @@
 - [ ] Auditable school partnership allocation ledger.
 
 ## Milestone 7 — Production readiness
-- [ ] CI/CD, containers and deployment configuration.
+- [x] Container build definitions and a Docker Compose deployment baseline for PostgreSQL, Django/Gunicorn and the React/Nginx frontend.
+- [x] Deployment, migration, private-media and backup/restore runbook documentation.
+- [ ] CI/CD, automated backup scheduling and restore drill.
 - [ ] Database backups and restore drill.
 - [ ] Security, accessibility and performance testing.
 - [ ] Monitoring, alerting and operational documentation.
