@@ -578,3 +578,39 @@ class AssessmentEngineApiTests(TestCase):
         response = self.client.get("/api/schools/assessments/results/")
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response.data, [])
+
+
+    def test_true_false_string_submission_is_normalized_and_marked(self):
+        self.client.force_authenticate(self.teacher)
+        question = self.make_question(question_type="true_false", prompt="A computer uses binary data.")
+        assessment = self.make_assessment(question.data["id"])
+        self.client.post(f"/api/schools/assessments/{assessment.data['id']}/publish/", {}, format="json")
+        self.client.force_authenticate(self.student)
+        started = self.client.post(f"/api/schools/assessments/{assessment.data['id']}/start/", {}, format="json")
+        item_id = started.data["assessment"]["items"][0]["id"]
+        submitted = self.client.post(f"/api/schools/assessments/attempts/{started.data['attempt_id']}/submit/", {
+            "responses": [{"assessment_question_id": item_id, "answer": "true"}],
+        }, format="json")
+        self.assertEqual(submitted.status_code, 200)
+        self.assertEqual(submitted.data["score"], "2.00")
+
+    def test_expired_attempt_is_closed_by_server(self):
+        from datetime import timedelta
+        from django.utils import timezone
+        self.client.force_authenticate(self.teacher)
+        question = self.make_question()
+        assessment = self.make_assessment(question.data["id"])
+        Assessment.objects.filter(pk=assessment.data["id"]).update(duration_minutes=1)
+        self.client.post(f"/api/schools/assessments/{assessment.data['id']}/publish/", {}, format="json")
+        self.client.force_authenticate(self.student)
+        started = self.client.post(f"/api/schools/assessments/{assessment.data['id']}/start/", {}, format="json")
+        AssessmentAttempt.objects.filter(pk=started.data["attempt_id"]).update(
+            started_at=timezone.now() - timedelta(minutes=2)
+        )
+        response = self.client.post(f"/api/schools/assessments/attempts/{started.data['attempt_id']}/submit/", {
+            "responses": [],
+        }, format="json")
+        self.assertEqual(response.status_code, 409)
+        attempt = AssessmentAttempt.objects.get(pk=started.data["attempt_id"])
+        self.assertEqual(attempt.status, AssessmentAttempt.Status.MARKED)
+        self.assertEqual(attempt.score, 0)
