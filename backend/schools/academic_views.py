@@ -96,3 +96,77 @@ class TeacherOverviewView(APIView):
                 ).count(),
             })
         return Response({"assignments": items, "assignment_count": len(items)})
+
+
+class StudentOverviewView(APIView):
+    permission_classes = [IsApprovedSchoolMember]
+
+    def get(self, request):
+        if request.user.role != "student":
+            return Response({"detail": "Student access is required."}, status=status.HTTP_403_FORBIDDEN)
+        enrolments = (
+            academic.Enrollment.objects
+            .filter(school_id=request.user.school_id, student=request.user, status=academic.Enrollment.Status.ACTIVE)
+            .select_related("class_group", "class_group__grade", "class_group__grade__level", "class_group__academic_year")
+        )
+        items = []
+        for enrolment in enrolments:
+            group = enrolment.class_group
+            allocations = academic.TeacherAllocation.objects.filter(
+                school_id=request.user.school_id, class_group=group
+            ).select_related("subject", "teacher")
+            items.append({
+                "id": enrolment.id,
+                "class_name": group.name,
+                "grade": group.grade.name,
+                "education_level": group.grade.level.name,
+                "academic_year": group.academic_year.name,
+                "subjects": [{
+                    "name": allocation.subject.name,
+                    "teacher": allocation.teacher.get_full_name() or allocation.teacher.username,
+                } for allocation in allocations],
+            })
+        return Response({"enrolments": items, "enrolment_count": len(items)})
+
+
+class ParentOverviewView(APIView):
+    permission_classes = [IsApprovedSchoolMember]
+
+    def get(self, request):
+        if request.user.role != "parent":
+            return Response({"detail": "Parent or guardian access is required."}, status=status.HTTP_403_FORBIDDEN)
+        links = (
+            academic.ParentStudentLink.objects
+            .filter(school_id=request.user.school_id, parent=request.user)
+            .select_related("student")
+            .order_by("student__last_name", "student__first_name")
+        )
+        children = []
+        for link in links:
+            student = link.student
+            enrolments = (
+                academic.Enrollment.objects
+                .filter(school_id=request.user.school_id, student=student, status=academic.Enrollment.Status.ACTIVE)
+                .select_related("class_group", "class_group__grade", "class_group__grade__level", "class_group__academic_year")
+            )
+            classes = []
+            for enrolment in enrolments:
+                group = enrolment.class_group
+                subjects = academic.TeacherAllocation.objects.filter(
+                    school_id=request.user.school_id, class_group=group
+                ).select_related("subject").values_list("subject__name", flat=True)
+                classes.append({
+                    "class_name": group.name,
+                    "grade": group.grade.name,
+                    "education_level": group.grade.level.name,
+                    "academic_year": group.academic_year.name,
+                    "subjects": list(subjects),
+                })
+            children.append({
+                "id": student.id,
+                "name": student.get_full_name() or student.username,
+                "relationship": link.relationship,
+                "is_primary_contact": link.is_primary_contact,
+                "classes": classes,
+            })
+        return Response({"children": children, "child_count": len(children)})
