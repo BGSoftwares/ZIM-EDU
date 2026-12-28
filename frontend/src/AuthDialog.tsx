@@ -104,7 +104,7 @@ export default function AuthDialog({ mode, onClose, onModeChange, onAuthenticate
             <h2 id="auth-title">Verify it's you.</h2>
             <p className="auth-intro">Enter the six-digit code from your authenticator app, or use one of your unused recovery codes.</p>
             <form className="auth-form" onSubmit={verifyMfa}>
-              <label>Authenticator or recovery code<input value={mfaCode} onChange={event => setMfaCode(event.target.value.replaceAll(" ", "").slice(0, 16))} autoComplete="one-time-code" autoFocus required placeholder="Enter your code"/></label>
+              <label>Authenticator or recovery code<input value={mfaCode} onChange={event => setMfaCode(event.target.value.split(" ").join("").slice(0, 16))} autoComplete="one-time-code" autoFocus required placeholder="Enter your code"/></label>
               {error && <p className="auth-error" role="alert">{error}</p>}
               <button className="button auth-submit" type="submit" disabled={busy || !mfaCode.trim()}>{busy ? "Verifying…" : "Verify and sign in"} <ArrowRight size={16}/></button>
               <button className="auth-forgot-link" type="button" onClick={() => { setMfaChallengeToken(""); setMfaCode(""); setError(""); }}>Return to sign in</button>
