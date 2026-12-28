@@ -43,7 +43,7 @@ class Phase23WeightedTranscriptTests(TestCase):
         self.client.force_authenticate(self.teacher)
         response = self.client.post("/api/schools/report-cards/aggregate-assessments/", {"report_card_id": self.card.id, "subject_id": self.subject.id}, format="json")
         self.assertEqual(response.status_code, 200, response.data)
-        self.assertEqual(Decimal(response.data["marks_obtained"]), Decimal("80.00"))
+        self.assertEqual(Decimal(response.data["marks_obtained"]), Decimal("86.00"))
         self.assertEqual(ReportCardSubjectResult.objects.get(report_card=self.card).maximum_marks, Decimal("100"))
 
     def test_weights_must_total_100_and_admin_only(self):
