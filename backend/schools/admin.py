@@ -73,3 +73,18 @@ class ReportCardSubjectResultAdmin(admin.ModelAdmin):
     list_display = ("report_card", "subject", "marks_obtained", "maximum_marks", "entered_by")
     list_filter = ("report_card__school", "subject")
     readonly_fields = tuple(field.name for field in ReportCardSubjectResult._meta.fields)
+
+from .grading_models import GradingScale, GradingBand
+
+
+class GradingBandInline(admin.TabularInline):
+    model = GradingBand
+    extra = 0
+
+
+@admin.register(GradingScale)
+class GradingScaleAdmin(admin.ModelAdmin):
+    list_display = ("name", "school", "is_default", "created_at")
+    list_filter = ("school", "is_default")
+    search_fields = ("name", "school__name")
+    inlines = [GradingBandInline]
