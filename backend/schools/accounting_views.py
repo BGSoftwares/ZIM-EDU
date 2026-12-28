@@ -1,5 +1,4 @@
 import csv
-from datetime import date
 from decimal import Decimal, InvalidOperation
 
 from django.core.exceptions import ValidationError
@@ -119,7 +118,7 @@ class SchoolCashbookView(APIView):
                 raise ValueError
             if not amount.is_finite() or amount <= 0 or amount.as_tuple().exponent < -2:
                 raise ValueError
-            if len(currency) != 3 or not currency.isalpha() or transaction_date is None:
+            if len(currency) != 3 or not currency.isascii() or not currency.isalpha() or transaction_date is None:
                 raise ValueError
             if len(reference) > 100 or not description or len(description) > 500:
                 raise ValueError
