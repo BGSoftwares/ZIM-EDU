@@ -161,3 +161,17 @@ A feature is complete only when backend authorization, validation, tests, fronte
 - [x] Published class-level performance summaries for school administrators and allocated teachers.
 - [x] School administrator grading and analytics workspace.
 - [ ] Digitally signed transcripts and weighted multi-assessment aggregation remain future work.
+
+
+## Phase 22 — School fees, learner invoicing and payment reconciliation
+- [x] School-scoped fee schedules by academic year, term and class, with configurable currency and itemised charges.
+- [x] Idempotent invoice generation for active class enrolments, with invoice line snapshots and due dates.
+- [x] Student and explicitly linked-parent access to learner fee invoices.
+- [x] Partial payments and payment-reference submissions for EcoCash, bank transfer and cash.
+- [x] School administrator / finance officer verification and rejection workflow with amount, balance and duplicate-reference controls.
+- [x] Verified learner payments automatically post immutable income entries to the school cashbook in the same database transaction.
+- [x] Learner receipts gated by verified payments and private/no-store response headers.
+- [x] Currency-separated fee balance reporting and finance dashboards for school administrators and finance officers.
+- [x] Parent and student fee views with payment-reference submission.
+- [x] Audit events and regression tests for idempotency, role permissions, learner privacy, duplicate references and cashbook reconciliation.
+- [ ] Automated EcoCash/Paynow APIs, bank statement imports, SMS reminders and configurable installment plans require provider/operational integration.
