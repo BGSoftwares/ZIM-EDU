@@ -15,9 +15,9 @@
 - [x] Initial school membership isolation tests.
 - [x] Audit events for school lifecycle and member creation.
 - [x] Password reset through expiring email tokens and secure confirmation.
-- [ ] Email verification for newly created accounts.
-- [ ] MFA for privileged users.
-- [ ] Complete object-level tenant policy for future academic, content, finance and reporting models.
+- [x] Email verification for newly created accounts.
+- [x] MFA enrollment and challenge flows for privileged users.
+- [ ] Complete object-level tenant policy for future finance and any newly introduced models.
 
 ## Milestone 2 — Academic configuration
 - [x] School-scoped academic years and terms.
@@ -57,7 +57,9 @@
 - [ ] CI/CD, automated backup scheduling and restore drill.
 - [ ] Database backups and restore drill.
 - [ ] Security, accessibility and performance testing.
-- [ ] Monitoring, alerting and operational documentation.
+- [ ] Monitoring and alerting.
+- [x] Operational release and incident-response documentation.
+- [x] Database-aware readiness endpoint with safe failure responses and tests.
 
 ## Definition of done
 A feature is complete only when backend authorization, validation, tests, frontend integration, error states and documentation are in place. Mock data and visual placeholders do not count as production functionality.
