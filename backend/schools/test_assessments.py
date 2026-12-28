@@ -132,6 +132,9 @@ class AssessmentApiTests(TestCase):
             {"item_id": item_id, "selected_option": "1"}, format="json",
         )
         self.assertEqual(saved.status_code, 200, saved.data)
+        resumed = self.client.post(f"/api/schools/assessments/{assessment_id}/attempts/", {}, format="json")
+        self.assertEqual(resumed.status_code, 200, resumed.data)
+        self.assertEqual(resumed.data["responses"][0]["selected_option"], "1")
         submitted = self.client.post(f"/api/schools/assessments/attempts/{attempt_id}/submit/", {}, format="json")
         self.assertEqual(submitted.status_code, 200, submitted.data)
         self.assertEqual(submitted.data["status"], AssessmentAttempt.Status.MARKED)
