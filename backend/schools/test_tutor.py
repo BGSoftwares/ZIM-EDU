@@ -140,3 +140,13 @@ class TutorApiTests(TestCase):
         self.assertEqual(state, "unsupported")
         self.assertEqual(count, 0)
         self.assertIn("supports", resource.tutor_index_error)
+
+    def test_learner_resource_catalog_does_not_expose_internal_tutor_diagnostics(self):
+        self.resource.tutor_index_error = "provider internal diagnostic"
+        self.resource.save(update_fields=["tutor_index_error"])
+        self.client.force_authenticate(self.student)
+        response = self.client.get("/api/schools/resources/")
+        self.assertEqual(response.status_code, 200, response.data)
+        self.assertEqual(len(response.data), 1)
+        self.assertNotIn("tutor_index_error", response.data[0])
+        self.assertNotIn("tutor_index_status", response.data[0])
