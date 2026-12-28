@@ -90,9 +90,10 @@ class Command(BaseCommand):
                         "message": message,
                     },
                 )
-                if not created:
+                if created:
+                    created_count += 1
+                elif notification.email_status == BillingNotification.EmailStatus.SENT:
                     continue
-                created_count += 1
 
                 if not getattr(settings, "ZIMEDU_BILLING_EMAIL_NOTIFICATIONS_ENABLED", False):
                     continue
