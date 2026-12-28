@@ -79,15 +79,16 @@ class EmailVerificationApiTests(TestCase):
         self.assertEqual(replay.status_code, 200)
 
     def test_school_registration_creates_unverified_pending_admin_and_sends_email(self):
-        response = self.client.post("/api/schools/register/", {
-            "school_name": "New Verified School",
-            "contact_email": "office@newverified.test",
-            "admin_first_name": "Admin",
-            "admin_last_name": "User",
-            "admin_email": "admin@newverified.test",
-            "admin_username": "newverifiedadmin",
-            "admin_password": "Strong-verify-pass-123",
-        }, format="json")
+        with self.captureOnCommitCallbacks(execute=True):
+            response = self.client.post("/api/schools/register/", {
+                "school_name": "New Verified School",
+                "contact_email": "office@newverified.test",
+                "admin_first_name": "Admin",
+                "admin_last_name": "User",
+                "admin_email": "admin@newverified.test",
+                "admin_username": "newverifiedadmin",
+                "admin_password": "Strong-verify-pass-123",
+            }, format="json")
         self.assertEqual(response.status_code, 201)
         admin = User.objects.get(username="newverifiedadmin")
         self.assertFalse(admin.email_verified)
@@ -101,11 +102,12 @@ class EmailVerificationApiTests(TestCase):
             role=User.Role.SCHOOL_ADMIN,
         )
         self.client.force_authenticate(admin)
-        response = self.client.post("/api/schools/members/", {
-            "username": "newverifiedteacher", "email": "teacher@verification.test",
-            "first_name": "New", "last_name": "Teacher",
-            "role": User.Role.TEACHER, "password": "Strong-verify-pass-123",
-        }, format="json")
+        with self.captureOnCommitCallbacks(execute=True):
+            response = self.client.post("/api/schools/members/", {
+                "username": "newverifiedteacher", "email": "teacher@verification.test",
+                "first_name": "New", "last_name": "Teacher",
+                "role": User.Role.TEACHER, "password": "Strong-verify-pass-123",
+            }, format="json")
         self.assertEqual(response.status_code, 201)
         member = User.objects.get(username="newverifiedteacher")
         self.assertFalse(member.email_verified)
