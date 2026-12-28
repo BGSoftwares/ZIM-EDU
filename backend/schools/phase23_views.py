@@ -142,6 +142,7 @@ class WeightedAssessmentAggregationView(APIView):
                 school_id=user.school_id, student=card.student, status=AssessmentAttempt.Status.MARKED,
                 assessment__school_id=user.school_id, assessment__class_group=card.class_group,
                 assessment__academic_year=card.academic_year, assessment__subject=subject,
+                assessment__created_at__date__range=(card.term.start_date, card.term.end_date),
                 assessment__assessment_type=weight.assessment_type,
                 assessment__status__in=(Assessment.Status.PUBLISHED, Assessment.Status.CLOSED),
             ).select_related("assessment").annotate(
