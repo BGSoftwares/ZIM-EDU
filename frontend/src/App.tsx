@@ -4,6 +4,8 @@ import AuthDialog from "./AuthDialog";
 import PlatformDashboard from "./PlatformDashboard";
 import SchoolAdminDashboard from "./SchoolAdminDashboard";
 import TeacherDashboard from "./TeacherDashboard";
+import StudentDashboard from "./StudentDashboard";
+import ParentDashboard from "./ParentDashboard";
 import { ArrowRight, BookOpen, BrainCircuit, ClipboardCheck, GraduationCap, Menu, PlayCircle, School, Sparkles, Users } from "lucide-react";
 
 const resources = [
@@ -38,6 +40,8 @@ function App() {
   const isPlatformAdmin = storedUser && (storedUser.role === "super_admin" || storedUser.is_superuser);
   const isSchoolAdmin = storedUser && storedUser.role === "school_admin";
   const isTeacher = storedUser && storedUser.role === "teacher";
+  const isStudent = storedUser && storedUser.role === "student";
+  const isParent = storedUser && storedUser.role === "parent";
   const logout = async () => {
     try { await apiFetch("/auth/logout/", { method: "POST" }); }
     finally { setStoredUser(null); }
@@ -46,6 +50,8 @@ function App() {
   if (isPlatformAdmin) return <PlatformDashboard user={storedUser} onLogout={logout} />;
   if (isSchoolAdmin) return <SchoolAdminDashboard user={storedUser} onLogout={logout} />;
   if (isTeacher) return <TeacherDashboard user={storedUser} onLogout={logout} />;
+  if (isStudent) return <StudentDashboard user={storedUser} onLogout={logout} />;
+  if (isParent) return <ParentDashboard user={storedUser} onLogout={logout} />;
   return (
     <div className="site-shell">
       <header className="topbar">
