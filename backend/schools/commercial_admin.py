@@ -127,3 +127,26 @@ class PartnerPayoutEventAdmin(admin.ModelAdmin):
     def has_change_permission(self, request, obj=None): return False
     def has_delete_permission(self, request, obj=None): return False
     def has_view_permission(self, request, obj=None): return bool(request.user.is_superuser or getattr(request.user, 'role', None) == 'super_admin')
+
+
+from .accounting_models import SchoolCashbookEntry
+
+
+@admin.register(SchoolCashbookEntry)
+class SchoolCashbookEntryAdmin(admin.ModelAdmin):
+    list_display = ("school", "transaction_date", "direction", "category", "amount", "currency", "recorded_by")
+    list_filter = ("direction", "currency", "transaction_date")
+    search_fields = ("school__name", "category", "reference", "description", "recorded_by__username")
+    readonly_fields = ("school", "direction", "category", "amount", "currency", "transaction_date", "reference", "description", "reversal_of", "recorded_by", "created_at")
+
+    def has_add_permission(self, request):
+        return False
+
+    def has_change_permission(self, request, obj=None):
+        return False
+
+    def has_delete_permission(self, request, obj=None):
+        return False
+
+    def has_view_permission(self, request, obj=None):
+        return bool(request.user.is_superuser or getattr(request.user, "role", None) == "super_admin")
