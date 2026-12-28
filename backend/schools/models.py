@@ -49,3 +49,4 @@ from .report_models import ReportCard, ReportCardSubjectResult  # noqa: E402,F40
 from .grading_models import GradingScale, GradingBand  # noqa: E402,F401
 from .fee_models import FeeSchedule, FeeScheduleItem, LearnerFeeInvoice, LearnerFeeInvoiceItem, LearnerFeePayment  # noqa: E402,F401
 from .phase23_models import ReportCardAssessmentWeight, ReportCardTranscriptSignature  # noqa: E402,F401
+from .phase24_models import LearnerProgressionDecision  # noqa: E402,F401
