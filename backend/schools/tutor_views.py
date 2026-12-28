@@ -189,7 +189,7 @@ class TutorMessageCreateView(APIView):
             )
         record_audit_event(
             actor=user, school=user.school, action="tutor.message_created",
-            target_type="TutorConversation", target_id=str(conversation.id),
+            target=conversation,
             metadata={"mode": conversation.mode, "source_count": len(source_chunks)},
         )
         return Response({
