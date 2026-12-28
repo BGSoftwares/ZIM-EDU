@@ -2,7 +2,7 @@ import logging
 
 from django.conf import settings
 from django.utils import timezone
-from rest_framework.permissions import IsAuthenticated
+from accounts.permissions import IsApprovedSchoolMember
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
@@ -16,7 +16,7 @@ def _school_admin_notifications(user):
 
 
 class BillingNotificationListView(APIView):
-    permission_classes = [IsAuthenticated]
+    permission_classes = [IsApprovedSchoolMember]
 
     def get(self, request):
         if not _school_admin_notifications(request.user):
