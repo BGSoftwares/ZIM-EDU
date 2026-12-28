@@ -120,3 +120,30 @@ class LearnerFeePaymentAdmin(admin.ModelAdmin):
     list_filter = ("status", "provider", "currency", "invoice__school")
     search_fields = ("provider_reference", "invoice__number", "invoice__student__username")
     readonly_fields = tuple(field.name for field in LearnerFeePayment._meta.fields)
+
+
+from .phase23_models import ReportCardAssessmentWeight, ReportCardTranscriptSignature
+
+
+@admin.register(ReportCardAssessmentWeight)
+class ReportCardAssessmentWeightAdmin(admin.ModelAdmin):
+    list_display = ("school", "class_group", "term", "subject", "assessment_type", "weight_percentage")
+    list_filter = ("school", "term", "assessment_type")
+    readonly_fields = tuple(field.name for field in ReportCardAssessmentWeight._meta.fields)
+
+
+@admin.register(ReportCardTranscriptSignature)
+class ReportCardTranscriptSignatureAdmin(admin.ModelAdmin):
+    list_display = ("report_card", "signed_by", "signed_at", "algorithm")
+    list_filter = ("algorithm", "signed_at")
+    search_fields = ("report_card__student__username", "report_card__student__last_name")
+    readonly_fields = tuple(field.name for field in ReportCardTranscriptSignature._meta.fields)
+
+    def has_add_permission(self, request):
+        return False
+
+    def has_change_permission(self, request, obj=None):
+        return False
+
+    def has_delete_permission(self, request, obj=None):
+        return False
