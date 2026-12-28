@@ -2,7 +2,7 @@ import csv
 from datetime import date
 from decimal import Decimal, InvalidOperation
 
-from django.db import transaction
+from django.db import IntegrityError, transaction
 from django.db.models import Q, Sum
 from django.http import HttpResponse
 from django.utils.dateparse import parse_date
@@ -117,8 +117,9 @@ class SchoolCashbookView(APIView):
         except (InvalidOperation, ValueError, TypeError, ArithmeticError):
             return Response({"detail": "Provide a valid direction, category, positive amount (2 decimal places maximum), three-letter currency, transaction date and description."}, status=400)
 
-        with transaction.atomic():
-            reversal = None
+        try:
+            with transaction.atomic():
+                reversal = None
             if reversal_raw not in (None, ""):
                 try:
                     reversal = SchoolCashbookEntry.objects.select_for_update().get(pk=int(reversal_raw), school_id=user.school_id)
@@ -128,17 +129,13 @@ class SchoolCashbookView(APIView):
                     return Response({"detail": "A reversal must exactly offset an unreversed entry using the same amount and currency and the opposite direction."}, status=409)
                 if reference:
                     return Response({"detail": "Reversal entries cannot reuse a transaction reference."}, status=400)
-            try:
                 entry = SchoolCashbookEntry.objects.create(
                     school=user.school, direction=direction, category=category, amount=amount,
                     currency=currency, transaction_date=transaction_date, reference=reference,
                     description=description, reversal_of=reversal, recorded_by=user,
                 )
-            except Exception as exc:
-                from django.db import IntegrityError
-                if isinstance(exc, IntegrityError):
-                    return Response({"detail": "This transaction reference already exists in your school."}, status=409)
-                raise
+        except IntegrityError:
+            return Response({"detail": "This transaction reference already exists in your school or the entry has already been reversed."}, status=409)
         return Response({"detail": "Cashbook entry recorded.", "entry": _entry_data(entry)}, status=201)
 
 
