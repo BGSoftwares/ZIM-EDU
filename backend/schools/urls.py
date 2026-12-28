@@ -3,6 +3,7 @@ from rest_framework.routers import DefaultRouter
 from .views import SchoolRegistrationView, PlatformSchoolListView, PlatformSchoolApprovalView, SchoolMembersView
 from .resource_views import LearningResourceListCreateView, LearningResourceReviewView, LearningResourceDownloadView
 from .analytics_views import LearningAnalyticsView
+from .tutor_views import TutorConversationListView, TutorConversationDetailView, TutorMessageCreateView
 from .assessment_views import (AssessmentQuestionListCreateView, AssessmentListCreateView, AssessmentPublishView, AssessmentAttemptListCreateView, AssessmentResponseView, AssessmentSubmitView, AssessmentMarkView, AssessmentAttemptDetailView, AssessmentResultsView)
 from .academic_views import (
     TeacherOverviewView, StudentOverviewView, ParentOverviewView,
@@ -37,6 +38,9 @@ urlpatterns = [
     path("assessments/", AssessmentListCreateView.as_view(), name="assessments"),
     path("assessments/results/", AssessmentResultsView.as_view(), name="assessment-results"),
     path("assessments/analytics/", LearningAnalyticsView.as_view(), name="learning-analytics"),
+    path("tutor/conversations/", TutorConversationListView.as_view(), name="tutor-conversations"),
+    path("tutor/conversations/<int:conversation_id>/", TutorConversationDetailView.as_view(), name="tutor-conversation-detail"),
+    path("tutor/conversations/<int:conversation_id>/messages/", TutorMessageCreateView.as_view(), name="tutor-messages"),
     path("assessments/<int:assessment_id>/publish/", AssessmentPublishView.as_view(), name="assessment-publish"),
     path("assessments/<int:assessment_id>/attempts/", AssessmentAttemptListCreateView.as_view(), name="assessment-attempts"),
     path("assessments/attempts/<int:attempt_id>/", AssessmentAttemptDetailView.as_view(), name="assessment-attempt-detail"),
