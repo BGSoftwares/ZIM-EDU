@@ -1,6 +1,3 @@
-import logging
-
-from django.conf import settings
 from django.utils import timezone
 from accounts.permissions import IsApprovedSchoolMember
 from rest_framework.response import Response
@@ -8,7 +5,6 @@ from rest_framework.views import APIView
 
 from .commercial_models import BillingNotification
 
-logger = logging.getLogger(__name__)
 
 
 def _school_admin_notifications(user):
@@ -43,7 +39,7 @@ class BillingNotificationListView(APIView):
 
 
 class BillingNotificationReadView(APIView):
-    permission_classes = [IsAuthenticated]
+    permission_classes = [IsApprovedSchoolMember]
 
     def post(self, request, notification_id):
         if not _school_admin_notifications(request.user):
