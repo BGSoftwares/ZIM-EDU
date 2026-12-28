@@ -85,7 +85,7 @@ class PasswordResetRequestView(APIView):
                     continue
             uid = urlsafe_base64_encode(force_bytes(user.pk))
             token = default_token_generator.make_token(user)
-            reset_url = f"{settings.FRONTEND_BASE_URL}/?password_reset=1&uid={uid}&token={token}"
+            reset_url = f"{settings.FRONTEND_BASE_URL}/#password_reset=1&uid={uid}&token={token}"
             message = (
                 f"Hello {user.first_name or user.username},\n\n"
                 f"Use the secure link below to reset your ZIM EDU password. "
