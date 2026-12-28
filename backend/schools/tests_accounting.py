@@ -82,3 +82,12 @@ class SchoolCashbookTests(TestCase):
         self.client.post("/api/schools/billing/cashbook/", self.payload(currency="ZWG", reference="ZWG-001", amount="50.00"), format="json")
         response = self.client.get("/api/schools/billing/cashbook/")
         self.assertEqual({row["currency"] for row in response.data["currency_summaries"]}, {"USD", "ZWG"})
+
+    def test_cashbook_csv_export_is_private_and_available_to_school_finance(self):
+        self.client.force_authenticate(self.admin)
+        self.client.post("/api/schools/billing/cashbook/", self.payload(), format="json")
+        response = self.client.get("/api/schools/billing/cashbook/export/")
+        self.assertEqual(response.status_code, 200)
+        self.assertIn("text/csv", response["Content-Type"])
+        self.assertEqual(response["Cache-Control"], "private, no-store")
+        self.assertIn(b"RCPT-001", response.content)
