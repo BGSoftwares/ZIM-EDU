@@ -1,6 +1,6 @@
 import { FormEvent, useCallback, useEffect, useState } from "react";
 import { Download, PlusCircle, RefreshCw, Wallet } from "lucide-react";
-import { apiFetch, readApiError } from "./api";
+import { API_BASE, apiFetch, readApiError } from "./api";
 
 type Entry = { id:number; direction:"income"|"expense"; category:string; amount:string; currency:string; transaction_date:string; reference:string; description:string; reversal_of:number|null; recorded_by:string };
 type Summary = { currency:string; income:string; expenses:string; net:string };
@@ -28,7 +28,7 @@ export default function SchoolCashbookPanel() {
     finally{setBusy(false);}
   }
   return <section className="admin-panel">
-    <div className="panel-heading"><div><span className="eyebrow">SCHOOL FINANCE / ACCOUNTING</span><h2><Wallet size={18}/> School cashbook</h2><p>Record income and operating expenses. Entries cannot be edited or deleted; corrections are made through reversals.</p></div><div className="row-actions"><a className="admin-refresh" href="/api/schools/billing/cashbook/export/"><Download size={15}/> Export CSV</a><button className="admin-refresh" onClick={()=>void load()} disabled={busy}><RefreshCw size={15}/> Refresh</button></div></div>
+    <div className="panel-heading"><div><span className="eyebrow">SCHOOL FINANCE / ACCOUNTING</span><h2><Wallet size={18}/> School cashbook</h2><p>Record income and operating expenses. Entries cannot be edited or deleted; corrections are made through reversals.</p></div><div className="row-actions"><a className="admin-refresh" href={`${API_BASE}/schools/billing/cashbook/export/`}><Download size={15}/> Export CSV</a><button className="admin-refresh" onClick={()=>void load()} disabled={busy}><RefreshCw size={15}/> Refresh</button></div></div>
     {error&&<div className="admin-error" role="alert">{error}</div>}{notice&&<div className="admin-notice" role="status">{notice}</div>}
     <div className="admin-stats">{summaries.map(item=><article key={item.currency}><small>{item.currency} · Income</small><strong>{item.income}</strong><em>Expenses: {item.expenses}</em><em>Net: {item.net}</em></article>)}{summaries.length===0&&<article><small>Cashbook balance</small><strong>—</strong><em>No entries recorded yet</em></article>}</div>
     <h3>Record transaction</h3>
