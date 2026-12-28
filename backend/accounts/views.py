@@ -45,6 +45,7 @@ class LoginView(APIView):
                 settings.SECRET_KEY.encode("utf-8"), user.password.encode("utf-8"), hashlib.sha256
             ).hexdigest()
             logout(request)
+            MfaLoginChallenge.objects.filter(expires_at__lt=timezone.now() - timedelta(days=1)).delete()
             challenge_record = MfaLoginChallenge.objects.create(
                 user=user,
                 token_hash=hashlib.sha256(secrets.token_bytes(32)).hexdigest(),
@@ -132,7 +133,8 @@ class MfaSetupView(APIView):
             return Response({"detail": "Multi-factor authentication is already enabled."}, status=status.HTTP_400_BAD_REQUEST)
         secret = pyotp.random_base32()
         user.mfa_pending_secret_encrypted = encrypt_totp_secret(secret)
-        user.save(update_fields=["mfa_pending_secret_encrypted"])
+        user.mfa_pending_secret_created_at = timezone.now()
+        user.save(update_fields=["mfa_pending_secret_encrypted", "mfa_pending_secret_created_at"])
         uri = pyotp.TOTP(secret).provisioning_uri(
             name=user.email,
             issuer_name="ZIM EDU",
@@ -150,13 +152,19 @@ class MfaEnableView(APIView):
 
     def post(self, request):
         user = request.user
-        if user.mfa_enabled or not user.mfa_pending_secret_encrypted:
+        if user.mfa_enabled or not user.mfa_pending_secret_encrypted or not user.mfa_pending_secret_created_at:
             return Response({"detail": "Start MFA setup before confirming it."}, status=status.HTTP_400_BAD_REQUEST)
+        if user.mfa_pending_secret_created_at < timezone.now() - timedelta(minutes=10):
+            user.mfa_pending_secret_encrypted = ""
+            user.mfa_pending_secret_created_at = None
+            user.save(update_fields=["mfa_pending_secret_encrypted", "mfa_pending_secret_created_at"])
+            return Response({"detail": "MFA setup expired. Please start again."}, status=status.HTTP_400_BAD_REQUEST)
         try:
             secret = decrypt_totp_secret(user.mfa_pending_secret_encrypted)
         except (ValueError, TypeError):
             user.mfa_pending_secret_encrypted = ""
-            user.save(update_fields=["mfa_pending_secret_encrypted"])
+            user.mfa_pending_secret_created_at = None
+            user.save(update_fields=["mfa_pending_secret_encrypted", "mfa_pending_secret_created_at"])
             return Response({"detail": "MFA setup expired. Please start again."}, status=status.HTTP_400_BAD_REQUEST)
         code = request.data.get("code", "")
         if not isinstance(code, str) or not code.isdigit() or len(code) != 6 or not pyotp.TOTP(secret).verify(code, valid_window=1):
@@ -165,9 +173,10 @@ class MfaEnableView(APIView):
         recovery_codes, recovery_hashes = generate_recovery_codes()
         user.mfa_secret_encrypted = user.mfa_pending_secret_encrypted
         user.mfa_pending_secret_encrypted = ""
+        user.mfa_pending_secret_created_at = None
         user.mfa_recovery_codes = recovery_hashes
         user.mfa_enabled = True
-        user.save(update_fields=["mfa_secret_encrypted", "mfa_pending_secret_encrypted", "mfa_recovery_codes", "mfa_enabled"])
+        user.save(update_fields=["mfa_secret_encrypted", "mfa_pending_secret_encrypted", "mfa_pending_secret_created_at", "mfa_recovery_codes", "mfa_enabled"])
         record_audit_event(action="auth.mfa_enabled", actor=user, school=user.school, target=user, request=request)
         return Response({
             "detail": "Multi-factor authentication is now enabled. Save these recovery codes somewhere safe; they are shown only once.",
@@ -192,8 +201,9 @@ class MfaDisableView(APIView):
         user.mfa_enabled = False
         user.mfa_secret_encrypted = ""
         user.mfa_pending_secret_encrypted = ""
+        user.mfa_pending_secret_created_at = None
         user.mfa_recovery_codes = []
-        user.save(update_fields=["mfa_enabled", "mfa_secret_encrypted", "mfa_pending_secret_encrypted", "mfa_recovery_codes"])
+        user.save(update_fields=["mfa_enabled", "mfa_secret_encrypted", "mfa_pending_secret_encrypted", "mfa_pending_secret_created_at", "mfa_recovery_codes"])
         record_audit_event(action="auth.mfa_disabled", actor=user, school=user.school, target=user, request=request)
         return Response({"detail": "Multi-factor authentication has been disabled."})
 
