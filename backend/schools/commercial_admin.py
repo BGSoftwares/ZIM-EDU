@@ -1,7 +1,7 @@
 from django.contrib import admin, messages
 from django.db import transaction
 from django.utils import timezone
-from .commercial_models import SubscriptionPlan, SchoolSubscription, SchoolInvoice, PaymentRecord
+from .commercial_models import SubscriptionPlan, SchoolSubscription, SchoolInvoice, PaymentRecord, BillingNotification
 
 
 @admin.register(SubscriptionPlan)
@@ -64,3 +64,17 @@ class PaymentRecordAdmin(admin.ModelAdmin):
 
     def has_change_permission(self, request, obj=None):
         return bool(request.user.is_superuser or getattr(request.user, "role", None) == "super_admin")
+
+
+@admin.register(BillingNotification)
+class BillingNotificationAdmin(admin.ModelAdmin):
+    list_display = ("title", "school", "user", "event_type", "email_status", "read_at", "created_at")
+    list_filter = ("event_type", "email_status", "created_at")
+    search_fields = ("school__name", "user__email", "title", "idempotency_key")
+    readonly_fields = ("user", "school", "subscription", "event_type", "title", "message", "idempotency_key", "read_at", "email_status", "email_sent_at", "email_error", "created_at")
+
+    def has_add_permission(self, request):
+        return False
+
+    def has_change_permission(self, request, obj=None):
+        return False
