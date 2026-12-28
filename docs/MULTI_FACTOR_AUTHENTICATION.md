@@ -6,7 +6,8 @@
 - Six-digit TOTP verification with a one-step clock tolerance.
 - Ten one-time recovery codes generated when MFA is enabled.
 - Recovery codes are stored as Django password hashes and consumed atomically.
-- Login uses a signed, five-minute MFA challenge. A Django session is not created until the second factor succeeds.
+- Login uses a signed, five-minute, single-use MFA challenge stored by token hash. A Django session is not created until the second factor succeeds.
+- Incomplete authenticator enrollment expires after ten minutes; old challenge records are pruned opportunistically during new MFA logins.
 - MFA setup and disable operations require an authenticated session. Disabling MFA also requires the current password and a valid TOTP or unused recovery code.
 - MFA events are written to the account audit log.
 
@@ -37,7 +38,7 @@ At the next sign-in, enter the authenticator code. An unused recovery code can b
 2. Configure `ZIMEDU_MFA_ENCRYPTION_KEY` as a stable server-side secret.
 3. Apply migrations: `python manage.py migrate`.
 4. Keep server clocks synchronised using NTP; TOTP depends on accurate time.
-5. Test enrollment, TOTP login, recovery-code login, recovery-code replay rejection, disable, and session invalidation after logout.
+5. Test enrollment, TOTP login, recovery-code login, recovery-code replay rejection, expired setup, expired/replayed challenges, password-change invalidation, disable, and session invalidation after logout.
 6. Do not expose the encryption key, raw TOTP secret after setup, recovery-code hashes, or challenge-signing material in frontend environment variables or logs.
 
 MFA is optional at this stage. Users without MFA enabled continue to use the existing verified-email and password sign-in flow. Platform-wide mandatory MFA policy and administrator-managed recovery are separate future controls.
