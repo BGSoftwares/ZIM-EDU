@@ -425,3 +425,156 @@ class ContentManagerAcademicReadOnlyTests(TestCase):
         }, format="json")
         self.assertEqual(response.status_code, 403)
         self.assertFalse(Subject.objects.filter(name="Unauthorised subject").exists())
+
+
+from .assessment_models import Question, Assessment, AssessmentQuestion, AssessmentAttempt, AssessmentResponse
+
+
+class AssessmentEngineApiTests(TestCase):
+    def setUp(self):
+        self.client = APIClient()
+        self.school = School.objects.create(name="Assessment School", slug="assessment-school", contact_email="office@assessment.test", status=School.Status.APPROVED)
+        self.other_school = School.objects.create(name="Other Assessment School", slug="other-assessment-school", contact_email="office@other-assessment.test", status=School.Status.APPROVED)
+        self.admin = User.objects.create_user(username="assessmentadmin", email="admin@assessment.test", password="Strong-admin-pass-123", role=User.Role.SCHOOL_ADMIN, school=self.school)
+        self.teacher = User.objects.create_user(username="assessmentteacher", email="teacher@assessment.test", password="Strong-teacher-pass-123", role=User.Role.TEACHER, school=self.school)
+        self.student = User.objects.create_user(username="assessmentstudent", email="student@assessment.test", password="Strong-student-pass-123", role=User.Role.STUDENT, school=self.school)
+        self.parent = User.objects.create_user(username="assessmentparent", email="parent@assessment.test", password="Strong-parent-pass-123", role=User.Role.PARENT, school=self.school)
+        self.year = AcademicYear.objects.create(school=self.school, name="2027", start_date=date(2027, 1, 1), end_date=date(2027, 12, 31), is_current=True)
+        self.curriculum = Curriculum.objects.create(school=self.school, name="ZIMSEC", code="zimsec", pathway="zimsec")
+        self.level = EducationLevel.objects.create(school=self.school, curriculum=self.curriculum, name="O Level")
+        self.grade = Grade.objects.create(school=self.school, level=self.level, name="Form 4")
+        self.subject = Subject.objects.create(school=self.school, curriculum=self.curriculum, name="Computer Science")
+        self.group = ClassGroup.objects.create(school=self.school, academic_year=self.year, grade=self.grade, name="Form 4A")
+        from .academic_models import TeacherAllocation, Enrollment, ParentStudentLink
+        TeacherAllocation.objects.create(school=self.school, teacher=self.teacher, class_group=self.group, subject=self.subject)
+        Enrollment.objects.create(school=self.school, student=self.student, class_group=self.group, enrolled_on=date(2027, 1, 10))
+        ParentStudentLink.objects.create(school=self.school, parent=self.parent, student=self.student, relationship="Guardian")
+
+    def make_question(self, question_type="multiple_choice", prompt="Which is binary?"):
+        payload = {
+            "subject": self.subject.id, "grade": self.grade.id, "question_type": question_type,
+            "prompt": prompt, "default_marks": "2",
+            "options": [{"id": "a", "label": "Decimal"}, {"id": "b", "label": "Binary"}] if question_type == "multiple_choice" else [],
+            "answer_key": "b" if question_type == "multiple_choice" else (True if question_type == "true_false" else "binary"),
+        }
+        return self.client.post("/api/schools/assessments/questions/", payload, format="json")
+
+    def make_assessment(self, question_id, kind="class_test"):
+        return self.client.post("/api/schools/assessments/", {
+            "title": "Form 4 Computer Science Test", "kind": kind,
+            "subject": self.subject.id, "grade": self.grade.id,
+            "class_group": self.group.id, "academic_year": self.year.id,
+            "max_attempts": 2, "items": [{"question_id": question_id, "marks": "2"}],
+        }, format="json")
+
+    def test_teacher_can_create_questions_only_for_allocated_subject(self):
+        self.client.force_authenticate(self.teacher)
+        response = self.make_question()
+        self.assertEqual(response.status_code, 201)
+        self.assertEqual(Question.objects.get(pk=response.data["id"]).school_id, self.school.id)
+        foreign_subject = Subject.objects.create(school=self.school, curriculum=self.curriculum, name="Agriculture")
+        denied = self.client.post("/api/schools/assessments/questions/", {
+            "subject": foreign_subject.id, "question_type": "essay", "prompt": "Explain soil erosion.",
+        }, format="json")
+        self.assertEqual(denied.status_code, 403)
+
+    def test_question_cannot_reference_another_school_subject(self):
+        self.client.force_authenticate(self.admin)
+        foreign_curriculum = Curriculum.objects.create(school=self.other_school, name="Other", code="other")
+        foreign_subject = Subject.objects.create(school=self.other_school, curriculum=foreign_curriculum, name="Foreign")
+        response = self.client.post("/api/schools/assessments/questions/", {
+            "subject": foreign_subject.id, "question_type": "essay", "prompt": "Explain.",
+        }, format="json")
+        self.assertEqual(response.status_code, 400)
+
+    def test_teacher_can_build_and_publish_assessment_for_allocated_class(self):
+        self.client.force_authenticate(self.teacher)
+        question = self.make_question()
+        self.assertEqual(question.status_code, 201)
+        assessment = self.make_assessment(question.data["id"])
+        self.assertEqual(assessment.status_code, 201)
+        self.assertEqual(assessment.data["total_marks"], "2.00")
+        published = self.client.post(f"/api/schools/assessments/{assessment.data['id']}/publish/", {}, format="json")
+        self.assertEqual(published.status_code, 200)
+        self.assertEqual(published.data["status"], Assessment.Status.PUBLISHED)
+
+    def test_teacher_cannot_create_assessment_for_unallocated_class(self):
+        self.client.force_authenticate(self.teacher)
+        question = self.make_question()
+        other_group = ClassGroup.objects.create(school=self.school, academic_year=self.year, grade=self.grade, name="Form 4B")
+        response = self.client.post("/api/schools/assessments/", {
+            "title": "Unauthorised test", "subject": self.subject.id, "grade": self.grade.id,
+            "class_group": other_group.id, "academic_year": self.year.id,
+            "items": [{"question_id": question.data["id"]}],
+        }, format="json")
+        self.assertEqual(response.status_code, 403)
+
+    def test_student_starts_assessment_without_receiving_answer_key_and_auto_marks(self):
+        self.client.force_authenticate(self.teacher)
+        question = self.make_question()
+        assessment = self.make_assessment(question.data["id"])
+        self.client.post(f"/api/schools/assessments/{assessment.data['id']}/publish/", {}, format="json")
+        self.client.force_authenticate(self.student)
+        available = self.client.get("/api/schools/assessments/available/")
+        self.assertEqual(available.status_code, 200)
+        self.assertEqual(len(available.data), 1)
+        started = self.client.post(f"/api/schools/assessments/{assessment.data['id']}/start/", {}, format="json")
+        self.assertEqual(started.status_code, 200)
+        question_payload = started.data["assessment"]["items"][0]["question"]
+        self.assertNotIn("answer_key", question_payload)
+        self.assertEqual(question_payload["options"][1]["id"], "b")
+        submitted = self.client.post(f"/api/schools/assessments/attempts/{started.data['attempt_id']}/submit/", {
+            "responses": [{"assessment_question_id": started.data["assessment"]["items"][0]["id"], "answer": "b"}],
+        }, format="json")
+        self.assertEqual(submitted.status_code, 200)
+        self.assertEqual(submitted.data["status"], AssessmentAttempt.Status.MARKED)
+        self.assertEqual(submitted.data["score"], "2.00")
+
+    def test_student_cannot_start_assessment_for_another_class(self):
+        self.client.force_authenticate(self.admin)
+        question = self.make_question()
+        other_group = ClassGroup.objects.create(school=self.school, academic_year=self.year, grade=self.grade, name="Form 4C")
+        assessment = self.client.post("/api/schools/assessments/", {
+            "title": "Other class test", "subject": self.subject.id, "grade": self.grade.id,
+            "class_group": other_group.id, "academic_year": self.year.id,
+            "items": [{"question_id": question.data["id"]}],
+        }, format="json")
+        self.client.post(f"/api/schools/assessments/{assessment.data['id']}/publish/", {}, format="json")
+        self.client.force_authenticate(self.student)
+        response = self.client.post(f"/api/schools/assessments/{assessment.data['id']}/start/", {}, format="json")
+        self.assertEqual(response.status_code, 403)
+
+    def test_essay_requires_teacher_marking_and_parent_can_see_linked_result(self):
+        self.client.force_authenticate(self.admin)
+        essay = self.client.post("/api/schools/assessments/questions/", {
+            "subject": self.subject.id, "grade": self.grade.id,
+            "question_type": "essay", "prompt": "Explain two functions of an operating system.",
+            "default_marks": "10",
+        }, format="json")
+        assessment = self.make_assessment(essay.data["id"])
+        self.client.post(f"/api/schools/assessments/{assessment.data['id']}/publish/", {}, format="json")
+        self.client.force_authenticate(self.student)
+        started = self.client.post(f"/api/schools/assessments/{assessment.data['id']}/start/", {}, format="json")
+        question_item = started.data["assessment"]["items"][0]
+        submitted = self.client.post(f"/api/schools/assessments/attempts/{started.data['attempt_id']}/submit/", {
+            "responses": [{"assessment_question_id": question_item["id"], "answer": "Manages hardware and software resources."}],
+        }, format="json")
+        self.assertEqual(submitted.data["status"], AssessmentAttempt.Status.SUBMITTED)
+        response_row = AssessmentResponse.objects.get(attempt_id=started.data["attempt_id"])
+        self.client.force_authenticate(self.teacher)
+        marked = self.client.post(f"/api/schools/assessments/attempts/{started.data['attempt_id']}/mark/", {
+            "responses": [{"response_id": response_row.id, "awarded_marks": "8", "feedback": "Good explanation."}],
+        }, format="json")
+        self.assertEqual(marked.status_code, 200)
+        self.assertEqual(marked.data["score"], "8.00")
+        self.client.force_authenticate(self.parent)
+        results = self.client.get("/api/schools/assessments/results/")
+        self.assertEqual(results.status_code, 200)
+        self.assertEqual(len(results.data), 1)
+        self.assertEqual(results.data[0]["score"], "8.00")
+
+    def test_unlinked_parent_cannot_view_student_results(self):
+        self.client.force_authenticate(self.parent)
+        response = self.client.get("/api/schools/assessments/results/")
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.data, [])
