@@ -79,3 +79,12 @@ CRON_TZ=Africa/Harare
 ```
 
 These are reminders only. The command does not change subscription status, create invoices, charge a payment method or automatically renew a plan. Renewal must still be arranged and verified through the platform's approved billing process. Configure and monitor the host scheduler as part of deployment; the repository does not assume a cron daemon is running inside the web containers.
+
+
+## School partnership agreements and revenue allocation ledger (Phase 15)
+
+Platform administrators configure an explicit partnership agreement for an approved school using `POST /api/schools/billing/partnerships/agreements/`. The agreement records the partner name, share percentage, effective start/end dates and optional reference/notes. The percentage must be between 0 and 100; no default share is assumed. Only one agreement may be active for a school at a time. Agreement creation is platform-admin only.
+
+A verified payment is allocated explicitly using `POST /api/schools/billing/partnerships/allocations/` with its payment record ID. The server requires a successful payment with a verification timestamp and a partnership agreement covering that verification date. It calculates the partner share using decimal arithmetic and assigns the exact remainder to the platform; the two amounts must reconcile to the gross payment in the database. A payment can have only one allocation. Pending, failed, rejected or unverified payments cannot be allocated.
+
+`GET /api/schools/billing/partnerships/agreements/` is platform-admin only. `GET /api/schools/billing/partnerships/allocations/` is available to platform administrators (optionally filtered by school) and to a school administrator for that administrator's own school only. Allocation records are immutable through the model/API and read-only in Django admin. This ledger records the agreed revenue split; it does not initiate partner payouts, bank transfers, tax deductions or statutory accounting entries. Those require separate approval and payment workflows.
