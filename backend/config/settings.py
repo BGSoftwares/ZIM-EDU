@@ -85,6 +85,8 @@ EMAIL_HOST_PASSWORD = os.getenv("EMAIL_HOST_PASSWORD", "")
 DEFAULT_FROM_EMAIL = os.getenv("DEFAULT_FROM_EMAIL", "no-reply@zimedu.co.zw")
 FRONTEND_BASE_URL = os.getenv("FRONTEND_BASE_URL", "http://localhost:5173").rstrip("/")
 PASSWORD_RESET_TIMEOUT = 60 * 60 * 3
+# Stable, backend-only key used to encrypt authenticator secrets at rest.
+MFA_ENCRYPTION_KEY = os.getenv("ZIMEDU_MFA_ENCRYPTION_KEY", SECRET_KEY)
 
 CORS_ALLOWED_ORIGINS = [
     origin.strip()
