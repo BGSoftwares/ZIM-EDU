@@ -19,6 +19,9 @@ export default function AuthDialog({ mode, onClose, onModeChange, onAuthenticate
   const [showPassword, setShowPassword] = useState(false);
   const [forcePasswordChange, setForcePasswordChange] = useState(false);
   const [pendingUser, setPendingUser] = useState<AuthUser | null>(null);
+  const [showVerificationResend, setShowVerificationResend] = useState(false);
+  const [verificationEmail, setVerificationEmail] = useState("");
+  const [verificationNotice, setVerificationNotice] = useState("");
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -38,6 +41,20 @@ export default function AuthDialog({ mode, onClose, onModeChange, onAuthenticate
       }
     } catch (err) {
       setError(err instanceof Error ? err.message : "Unable to connect. Please try again.");
+    } finally { setBusy(false); }
+  }
+
+  async function resendVerification() {
+    setBusy(true); setError(""); setVerificationNotice("");
+    try {
+      const response = await apiFetch("/auth/email-verification/resend/", {
+        method: "POST", body: JSON.stringify({ email: verificationEmail }),
+      });
+      if (!response.ok) throw new Error(await readApiError(response, "Unable to request a verification email."));
+      const data = await response.json();
+      setVerificationNotice(data.detail);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Unable to request a verification email.");
     } finally { setBusy(false); }
   }
 
@@ -69,6 +86,15 @@ export default function AuthDialog({ mode, onClose, onModeChange, onAuthenticate
               <label>Current temporary password<input name="current_password" type="password" required autoComplete="current-password"/></label>
               <label>New password<input name="new_password" type="password" required minLength={10} autoComplete="new-password" placeholder="At least 10 characters"/></label>
               {error && <p className="auth-error" role="alert">{error}</p>}
+              {mode === "login" && error.toLowerCase().includes("verify your email") && (
+                <div className="auth-verification-resend">
+                  {!showVerificationResend ? <button className="auth-forgot-link" type="button" onClick={() => setShowVerificationResend(true)}>Resend verification email</button> : <>
+                    <label>Email address<input type="email" value={verificationEmail} onChange={event => setVerificationEmail(event.target.value)} required placeholder="you@example.com"/></label>
+                    <button className="button auth-submit" type="button" onClick={resendVerification} disabled={busy || !verificationEmail.includes("@")}>{busy ? "Sending…" : "Send verification link"}</button>
+                  </>}
+                  {verificationNotice && <p className="auth-security" role="status">{verificationNotice}</p>}
+                </div>
+              )}
               <button className="button auth-submit" type="submit" disabled={busy}>{busy ? "Updating..." : "Change password"} <ArrowRight size={16}/></button>
             </form>
           </>
