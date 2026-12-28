@@ -18,7 +18,7 @@ def fk(name, target, related_name, on_delete=django.db.models.deletion.CASCADE, 
 
 class Migration(migrations.Migration):
     dependencies = [
-        ("schools", "0001_initial"),
+        ("schools", "0003_school_rejected_status"),
         ("accounts", "0001_initial"),
     ]
 
