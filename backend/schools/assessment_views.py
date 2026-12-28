@@ -571,23 +571,34 @@ class AssessmentMarkView(APIView):
         marks = request.data.get("responses", [])
         if not isinstance(marks, list):
             return Response({"responses": "Provide a list of marked responses."}, status=400)
+        validated_marks = []
+        seen_response_ids = set()
+        for entry in marks:
+            if not isinstance(entry, dict) or not entry.get("response_id"):
+                return Response({"responses": "Each mark must contain a response ID and awarded marks."}, status=400)
+            try:
+                response_id = int(entry["response_id"])
+            except (TypeError, ValueError):
+                return Response({"responses": "Response IDs must be valid numbers."}, status=400)
+            if response_id in seen_response_ids:
+                return Response({"responses": "A response can only be marked once per request."}, status=400)
+            seen_response_ids.add(response_id)
+            row = get_object_or_404(
+                AssessmentResponse.objects.select_related("assessment_question__question"),
+                pk=response_id, attempt=attempt,
+            )
+            try:
+                awarded = Decimal(str(entry.get("awarded_marks")))
+            except (InvalidOperation, TypeError, ValueError):
+                return Response({"awarded_marks": "Enter a valid mark."}, status=400)
+            maximum = row.assessment_question.marks or row.assessment_question.question.default_marks
+            if awarded < 0 or awarded > maximum:
+                return Response({"awarded_marks": f"Marks must be between 0 and {maximum}."}, status=400)
+            validated_marks.append((row, awarded, str(entry.get("feedback", ""))[:2000]))
         with transaction.atomic():
-            for entry in marks:
-                if not isinstance(entry, dict):
-                    return Response({"responses": "Each mark must contain a response ID and awarded marks."}, status=400)
-                row = get_object_or_404(
-                    AssessmentResponse.objects.select_related("assessment_question__question"),
-                    pk=entry.get("response_id"), attempt=attempt,
-                )
-                try:
-                    awarded = Decimal(str(entry.get("awarded_marks")))
-                except (InvalidOperation, TypeError, ValueError):
-                    return Response({"awarded_marks": "Enter a valid mark."}, status=400)
-                maximum = row.assessment_question.marks or row.assessment_question.question.default_marks
-                if awarded < 0 or awarded > maximum:
-                    return Response({"awarded_marks": f"Marks must be between 0 and {maximum}."}, status=400)
+            for row, awarded, feedback in validated_marks:
                 row.awarded_marks = awarded
-                row.marker_feedback = str(entry.get("feedback", ""))[:2000]
+                row.marker_feedback = feedback
                 row.auto_marked = False
                 row.marked_by = request.user
                 row.save(update_fields=["awarded_marks", "marker_feedback", "auto_marked", "marked_by"])
