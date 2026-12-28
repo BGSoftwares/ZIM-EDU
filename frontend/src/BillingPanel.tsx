@@ -44,22 +44,26 @@ export default function BillingPanel() {
   useEffect(() => { void load(); }, [load]);
 
   async function openReceipt(invoice: Invoice) {
+    const popup = window.open("", "_blank");
+    if (!popup) {
+      setError("Allow pop-ups to view the receipt.");
+      return;
+    }
     setOpeningReceipt(invoice.id);
     setError("");
     try {
       const response = await apiFetch(`/schools/billing/invoices/${invoice.id}/receipt/`);
       if (!response.ok) throw new Error(await readApiError(response, "Receipt is not available."));
-      const html = await response.blob();
-      const url = URL.createObjectURL(html);
-      const popup = window.open(url, "_blank", "noopener,noreferrer");
-      if (!popup) URL.revokeObjectURL(url);
+      popup.document.open();
+      popup.document.write(await response.text());
+      popup.document.close();
     } catch (err) {
+      popup.close();
       setError(err instanceof Error ? err.message : "Unable to open receipt.");
     } finally {
       setOpeningReceipt(null);
     }
   }
-
   return <section className="admin-panel billing-panel">
     <div className="panel-heading">
       <div><span className="eyebrow">SUBSCRIPTION & FINANCE</span><h2>Billing overview</h2><p>Review your school's subscription and issued invoices.</p></div>
