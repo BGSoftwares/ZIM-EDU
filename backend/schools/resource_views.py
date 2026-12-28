@@ -5,7 +5,6 @@ from django.http import FileResponse
 from django.shortcuts import get_object_or_404
 from django.utils import timezone
 from rest_framework import status
-from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
 from accounts.models import AuditEvent
@@ -55,22 +54,27 @@ def visible_resources(user, queryset):
     queryset = queryset.filter(status=LearningResource.Status.PUBLISHED)
     if user.role == "student":
         return queryset.filter(
-            Q(class_group__isnull=True) |
-            Q(class_group__enrollments__student=user, class_group__enrollments__status=Enrollment.Status.ACTIVE)
+            Q(class_group__isnull=True, grade__isnull=True) |
+            Q(class_group__enrollments__student=user, class_group__enrollments__status=Enrollment.Status.ACTIVE) |
+            Q(class_group__isnull=True, grade__classes__enrollments__student=user,
+              grade__classes__enrollments__status=Enrollment.Status.ACTIVE)
         ).distinct()
     if user.role == "teacher":
         return queryset.filter(
-            Q(class_group__isnull=True) |
-            Q(class_group__teacher_allocations__teacher=user)
+            Q(class_group__isnull=True, grade__isnull=True) |
+            Q(class_group__teacher_allocations__teacher=user) |
+            Q(class_group__isnull=True, grade__classes__teacher_allocations__teacher=user)
         ).distinct()
     if user.role == "parent":
         linked_student_ids = ParentStudentLink.objects.filter(
             school_id=user.school_id, parent=user
         ).values_list("student_id", flat=True)
         return queryset.filter(
-            Q(class_group__isnull=True) |
+            Q(class_group__isnull=True, grade__isnull=True) |
             Q(class_group__enrollments__student_id__in=linked_student_ids,
-              class_group__enrollments__status=Enrollment.Status.ACTIVE)
+              class_group__enrollments__status=Enrollment.Status.ACTIVE) |
+            Q(class_group__isnull=True, grade__classes__enrollments__student_id__in=linked_student_ids,
+              grade__classes__enrollments__status=Enrollment.Status.ACTIVE)
         ).distinct()
     return queryset.none()
 
@@ -104,6 +108,24 @@ class LearningResourceListCreateView(APIView):
         suffix = Path(uploaded.name).suffix.lower()
         if suffix not in ALLOWED_RESOURCE_TYPES:
             return Response({"file": "Unsupported file type. Upload PDF, Office documents, images or MP4 video."}, status=status.HTTP_400_BAD_REQUEST)
+        signature = uploaded.read(16)
+        uploaded.seek(0)
+        ole = b"\\xd0\\xcf\\x11\\xe0\\xa1\\xb1\\x1a\\xe1"
+        signatures = {
+            ".pdf": signature.startswith(b"%PDF-"),
+            ".jpg": signature.startswith(b"\\xff\\xd8\\xff"),
+            ".jpeg": signature.startswith(b"\\xff\\xd8\\xff"),
+            ".png": signature.startswith(b"\\x89PNG\\r\\n\\x1a\\n"),
+            ".mp4": b"ftyp" in signature[4:12],
+            ".doc": signature.startswith(ole),
+            ".ppt": signature.startswith(ole),
+            ".xls": signature.startswith(ole),
+            ".docx": signature.startswith(b"PK\\x03\\x04"),
+            ".pptx": signature.startswith(b"PK\\x03\\x04"),
+            ".xlsx": signature.startswith(b"PK\\x03\\x04"),
+        }
+        if not signatures.get(suffix, False):
+            return Response({"file": "The file content does not match its extension."}, status=status.HTTP_400_BAD_REQUEST)
         if uploaded.size <= 0 or uploaded.size > MAX_RESOURCE_BYTES:
             return Response({"file": "Files must be between 1 byte and 50 MB."}, status=status.HTTP_400_BAD_REQUEST)
         title = request.data.get("title", "").strip()
@@ -130,7 +152,7 @@ class LearningResourceListCreateView(APIView):
         item = LearningResource.objects.create(
             school_id=user.school_id, title=title[:200],
             description=request.data.get("description", "")[:5000],
-            category=category, file=uploaded, original_filename=Path(uploaded.name).name[:255],
+            category=category, file=uploaded, original_filename=Path(uploaded.name.replace("\\", "/")).name[:255],
             file_size=uploaded.size, content_type=uploaded.content_type or mimetypes.guess_type(uploaded.name)[0] or "",
             status=LearningResource.Status.PENDING, uploaded_by=user, **related,
         )
