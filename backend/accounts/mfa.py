@@ -1,8 +1,10 @@
 import base64
+import binascii
 import hashlib
 import secrets
 
 import pyotp
+from cryptography.exceptions import InvalidTag
 from cryptography.hazmat.primitives.ciphers.aead import AESGCM
 from django.conf import settings
 from django.contrib.auth import get_user_model
@@ -55,6 +57,6 @@ def verify_totp(user, code):
         return False
     try:
         secret = decrypt_totp_secret(user.mfa_secret_encrypted)
-    except (ValueError, TypeError):
+    except (ValueError, TypeError, binascii.Error, InvalidTag):
         return False
     return pyotp.TOTP(secret).verify(code, valid_window=1)
