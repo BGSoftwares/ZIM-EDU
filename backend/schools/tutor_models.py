@@ -59,7 +59,7 @@ class TutorMessage(models.Model):
 
 class TutorMessageSource(models.Model):
     message = models.ForeignKey(TutorMessage, on_delete=models.CASCADE, related_name="source_links")
-    chunk = models.ForeignKey(TutorKnowledgeChunk, on_delete=models.PROTECT, related_name="message_links")
+    chunk = models.ForeignKey(TutorKnowledgeChunk, null=True, blank=True, on_delete=models.SET_NULL, related_name="message_links")
     excerpt = models.CharField(max_length=700)
 
     class Meta:
