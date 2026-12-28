@@ -107,10 +107,13 @@ class TimetableView(APIView):
         if not TeacherAllocation.objects.filter(school_id=user.school_id, teacher=teacher, class_group=group, subject=subject).exists():
             return Response({"detail": "The teacher must be allocated to this class and subject before a timetable slot is assigned."}, status=400)
 
+        conflict_scope = Q(teacher=teacher) | Q(class_group=group)
+        if room:
+            conflict_scope |= Q(room__iexact=room)
         clashes = TimetableEntry.objects.filter(
             school_id=user.school_id, weekday=weekday,
             start_time__lt=end_time, end_time__gt=start_time,
-        ).filter(Q(teacher=teacher) | Q(class_group=group))
+        ).filter(conflict_scope)
         if effective_from:
             clashes = clashes.filter(Q(effective_to__isnull=True) | Q(effective_to__gte=effective_from))
         if effective_to:
