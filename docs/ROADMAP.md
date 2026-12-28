@@ -115,3 +115,17 @@ A feature is complete only when backend authorization, validation, tests, fronte
 - [x] Finance-officer dashboard and school-admin cashbook panel.
 - [x] Regression coverage for tenant isolation, role restrictions, duplicate references, reversals and currency separation.
 - [ ] Production accountant review, statutory tax treatment, bank reconciliation and period-close controls.
+
+
+## Phase 18 — Academic administration, timetables and attendance
+- [x] School-scoped weekly timetable entries with teacher/class overlap checks and allocated-subject validation.
+- [x] Timetable views for school administrators, teachers, enrolled learners and linked parents.
+- [x] School administrator timetable creation/removal with audit events.
+- [x] Daily/period attendance registers with present, absent, late and excused statuses.
+- [x] Teacher attendance access restricted to allocated classes; administrators can manage school registers.
+- [x] Every active learner must receive a status before a register is saved; resubmission updates the existing register.
+- [x] Student and linked-parent attendance views expose only the relevant learner records.
+- [x] Read-only Django admin audit views and regression tests for role permissions, privacy and tenant isolation.
+- [ ] Bulk learner promotion, transfer and class rollover workflow.
+- [ ] Configurable school bell schedules, room capacity and public-holiday calendar.
+- [ ] Report-card publishing, headmaster comments and signed academic transcript workflows.
