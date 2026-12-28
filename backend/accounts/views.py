@@ -54,3 +54,76 @@ class ChangePasswordView(APIView):
         update_session_auth_hash(request, user)
         record_audit_event(action="auth.password_changed", actor=user, school=user.school, target=user, request=request)
         return Response({"detail": "Password updated successfully.", "user": UserProfileSerializer(user).data})
+
+
+import logging
+import os
+from django.conf import settings
+from django.contrib.auth import get_user_model, password_validation
+from django.contrib.auth.tokens import default_token_generator
+from django.core.mail import send_mail
+from django.utils.encoding import force_bytes, force_str
+from django.utils.http import urlsafe_base64_encode, urlsafe_base64_decode
+from rest_framework.throttling import AnonRateThrottle
+from .throttles import PasswordResetRateThrottle
+
+logger = logging.getLogger(__name__)
+User = get_user_model()
+
+
+class PasswordResetRequestView(APIView):
+    permission_classes = [permissions.AllowAny]
+    authentication_classes = []
+    throttle_classes = [PasswordResetRateThrottle]
+
+    def post(self, request):
+        email = str(request.data.get("email", "")).strip()
+        users = User.objects.filter(email__iexact=email, is_active=True) if email else User.objects.none()
+        for user in users:
+            if not (user.is_superuser or user.role == User.Role.SUPER_ADMIN):
+                if not user.school or user.school.status != "approved":
+                    continue
+            uid = urlsafe_base64_encode(force_bytes(user.pk))
+            token = default_token_generator.make_token(user)
+            reset_url = f"{settings.FRONTEND_BASE_URL}/?password_reset=1&uid={uid}&token={token}"
+            message = (
+                f"Hello {user.first_name or user.username},\n\n"
+                f"Use the secure link below to reset your ZIM EDU password. "
+                f"The link expires after {settings.PASSWORD_RESET_TIMEOUT // 3600} hours.\n\n"
+                f"{reset_url}\n\nIf you did not request this change, ignore this email."
+            )
+            try:
+                send_mail("Reset your ZIM EDU password", message, settings.DEFAULT_FROM_EMAIL, [user.email], fail_silently=False)
+            except Exception:
+                logger.exception("Password reset email delivery failed.")
+        return Response({"detail": "If an active account matches that email address, password reset instructions will be sent."})
+
+
+class PasswordResetConfirmView(APIView):
+    permission_classes = [permissions.AllowAny]
+    authentication_classes = []
+    throttle_classes = [PasswordResetRateThrottle]
+
+    def post(self, request):
+        uid = request.data.get("uid", "")
+        token = request.data.get("token", "")
+        password = request.data.get("new_password", "")
+        try:
+            user_id = force_str(urlsafe_base64_decode(uid))
+            user = User.objects.get(pk=user_id, is_active=True)
+        except (TypeError, ValueError, OverflowError, User.DoesNotExist):
+            user = None
+        if not user or not default_token_generator.check_token(user, token):
+            return Response({"detail": "This password reset link is invalid or has expired."}, status=status.HTTP_400_BAD_REQUEST)
+        try:
+            password_validation.validate_password(password, user)
+        except Exception as exc:
+            from django.core.exceptions import ValidationError
+            if isinstance(exc, ValidationError):
+                return Response({"new_password": list(exc.messages)}, status=status.HTTP_400_BAD_REQUEST)
+            raise
+        user.set_password(password)
+        user.must_change_password = False
+        user.save(update_fields=["password", "must_change_password"])
+        record_audit_event(action="auth.password_reset", actor=user, school=user.school, target=user, request=request)
+        return Response({"detail": "Your password has been reset. You can now sign in with your new password."})
