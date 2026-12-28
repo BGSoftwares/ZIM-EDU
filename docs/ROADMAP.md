@@ -187,3 +187,15 @@ A feature is complete only when backend authorization, validation, tests, fronte
 - [x] Student, explicitly linked parent, allocated teacher and school administrator signature verification access.
 - [x] Audit events and regression tests for weighting, role restrictions, signing and integrity verification.
 - [ ] Independent legal acceptance, external certificate authority, key rotation policy and printed QR verification require operational governance.
+
+
+## Phase 24 — Graduation and repeat-year learner progression
+- [x] School-admin-only progression roster preview with curriculum-aware final-grade detection.
+- [x] Batch graduation decisions restricted to the highest configured grade in the learner's curriculum.
+- [x] Batch repeat-year decisions into a later academic year and the same grade.
+- [x] Atomic decision processing, target-class capacity validation and school tenant isolation.
+- [x] Preserve completed source enrolments and create new active enrolments for repeat-year learners.
+- [x] Persist decision type, effective date, reason and decision-making administrator for auditability.
+- [x] Integrate the progression workspace into the school administrator dashboard.
+- [x] Regression tests for graduation eligibility, repeat-year enrolment, role restrictions and duplicate decisions.
+- [ ] School policy approval, official examination-result validation and learner/parent communication templates remain operational requirements.

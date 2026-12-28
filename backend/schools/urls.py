@@ -16,6 +16,7 @@ from .report_views import ReportCardListView, ReportCardGenerateView, ReportCard
 from .grading_views import GradingScaleView, AcademicPerformanceAnalyticsView, ReportCardPrintView
 from .fee_views import FeeScheduleView, FeeInvoiceView, LearnerFeePaymentView, FeePaymentReviewView, FeeReportView, LearnerFeeReceiptView
 from .phase23_views import AssessmentWeightConfigurationView, WeightedAssessmentAggregationView, TranscriptSignatureView
+from .phase24_views import LearnerProgressionView
 from .assessment_views import (AssessmentQuestionListCreateView, AssessmentListCreateView, AssessmentPublishView, AssessmentAttemptListCreateView, AssessmentResponseView, AssessmentSubmitView, AssessmentMarkView, AssessmentAttemptDetailView, AssessmentResultsView)
 from .academic_views import (
     TeacherOverviewView, StudentOverviewView, ParentOverviewView,
@@ -76,6 +77,7 @@ urlpatterns = [
     path("academic/timetable/", TimetableView.as_view(), name="academic-timetable"),
     path("academic/attendance/", AttendanceView.as_view(), name="academic-attendance"),
     path("academic/enrolments/transition/", LearnerTransitionView.as_view(), name="academic-learner-transition"),
+    path("academic/enrolments/progression/", LearnerProgressionView.as_view(), name="academic-learner-progression"),
     path("academic/teacher-overview/", TeacherOverviewView.as_view(), name="teacher-overview"),
     path("academic/student-overview/", StudentOverviewView.as_view(), name="student-overview"),
     path("academic/parent-overview/", ParentOverviewView.as_view(), name="parent-overview"),
