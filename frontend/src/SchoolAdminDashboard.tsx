@@ -1,6 +1,6 @@
 import { FormEvent, useCallback, useEffect, useMemo, useState } from "react";
 import { apiFetch, readApiError } from "./api";
-import ResourceLibraryPanel from "./ResourceLibraryPanel";
+import ResourceLibraryPanel from "./ResourceLibraryPanel";\nimport AssessmentManager from "./AssessmentManager";
 import { BookOpen, GraduationCap, LogOut, RefreshCw, Search, ShieldCheck, UserPlus, Users } from "lucide-react";
 
 type Member = { id: number; username: string; email: string; first_name: string; last_name: string; phone_number?: string; role: string; is_active: boolean; must_change_password: boolean };
@@ -102,7 +102,7 @@ export default function SchoolAdminDashboard({ user, onLogout }: { user: SchoolU
           {loading ? <tr><td colSpan={4} className="table-empty">Loading members…</td></tr> : visibleMembers.length === 0 ? <tr><td colSpan={4} className="table-empty">No members found.</td></tr> : visibleMembers.map(member => <tr key={member.id}><td><b>{[member.first_name, member.last_name].filter(Boolean).join(" ") || member.username}</b><small>@{member.username}</small></td><td>{member.email}</td><td><span className="status-pill">{member.role.replace("_", " ")}</span></td><td><span className={"status-pill " + (member.is_active ? "approved" : "suspended")}>{member.must_change_password ? "Password change required" : member.is_active ? "Active" : "Inactive"}</span></td></tr>)}
         </tbody></table></div>
       </section>
-      <ResourceLibraryPanel />
+      <AssessmentManager role="school_admin" />\n      <ResourceLibraryPanel />
       <footer className="admin-footer">ZIM EDU School Administration <span>School data is restricted to your institution.</span></footer>
     </main>
   </div>;
