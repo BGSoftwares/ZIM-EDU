@@ -35,7 +35,8 @@ def _payout_data(payout):
         "approved_by": payout.approved_by.username if payout.approved_by else None,
         "paid_by": payout.paid_by.username if payout.paid_by else None,
         "created_at": payout.created_at, "approved_at": payout.approved_at,
-        "paid_at": payout.paid_at, "rejected_at": payout.rejected_at,\n        "events": [{"event": event.event_type, "performed_by": event.performed_by.username if event.performed_by else None, "note": event.note, "created_at": event.created_at} for event in payout.events.select_related("performed_by").all()],
+        "paid_at": payout.paid_at, "rejected_at": payout.rejected_at,
+        "events": [{"event": event.event_type, "performed_by": event.performed_by.username if event.performed_by else None, "note": event.note, "created_at": event.created_at} for event in payout.events.select_related("performed_by").all()],
     }
 
 
