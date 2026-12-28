@@ -14,7 +14,7 @@ PASS_PERCENTAGE = Decimal("50.00")
 
 
 def _percentage(attempt):
-    total = attempt.assessment.items.aggregate(value=Sum("marks"))["value"] or 0
+    total = _total_marks(attempt)
     if not total or attempt.score is None:
         return None
     return (Decimal(attempt.score) * Decimal("100") / Decimal(total)).quantize(
