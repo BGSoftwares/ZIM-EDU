@@ -3,6 +3,7 @@ import { apiFetch, readApiError } from "./api";
 import ResourceLibraryPanel from "./ResourceLibraryPanel";
 import BillingPanel from "./BillingPanel";
 import SchoolCashbookPanel from "./SchoolCashbookPanel";
+import FeeManagementPanel from "./FeeManagementPanel";
 import AcademicOperationsPanel from "./AcademicOperationsPanel";
 import LearnerTransitionsPanel from "./LearnerTransitionsPanel";
 import ReportCardsPanel from "./ReportCardsPanel";
@@ -118,6 +119,7 @@ export default function SchoolAdminDashboard({ user, onLogout }: { user: SchoolU
       <ReportCardsPanel role="school_admin" />
       <AcademicGradingPanel />
       <LearnerTransitionsPanel />
+      <FeeManagementPanel role="school_admin" />
       <SchoolCashbookPanel />
       <LearningAnalytics role="school_admin" />
       <LearningTutor />
