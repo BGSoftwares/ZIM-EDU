@@ -19,8 +19,8 @@ def _platform_admin(user):
 
 
 def _totals(partner_name, currency):
-    allocated = RevenueAllocation.objects.filter(partner_name=partner_name, currency=currency).aggregate(total=Sum("partner_amount"))["total"] or Decimal("0.00")
-    paid = PartnerPayout.objects.filter(partner_name=partner_name, currency=currency, status=PartnerPayout.Status.PAID).aggregate(total=Sum("amount"))["total"] or Decimal("0.00")
+    allocated = RevenueAllocation.objects.filter(partner_name__iexact=partner_name, currency=currency).aggregate(total=Sum("partner_amount"))["total"] or Decimal("0.00")
+    paid = PartnerPayout.objects.filter(partner_name__iexact=partner_name, currency=currency, status=PartnerPayout.Status.PAID).aggregate(total=Sum("amount"))["total"] or Decimal("0.00")
     reserved = PartnerPayout.objects.filter(partner_name=partner_name, currency=currency, status__in=[PartnerPayout.Status.REQUESTED, PartnerPayout.Status.APPROVED]).aggregate(total=Sum("amount"))["total"] or Decimal("0.00")
     return {"allocated": allocated, "paid": paid, "reserved": reserved, "available": allocated - paid - reserved}
 
@@ -78,7 +78,7 @@ class PartnerPayoutView(APIView):
         except (InvalidOperation, ValueError, TypeError, ArithmeticError):
             return Response({"detail": "Provide a partner, three-letter currency, positive amount, payout method and valid optional destination label."}, status=400)
         with transaction.atomic():
-            list(RevenueAllocation.objects.select_for_update().filter(partner_name=partner, currency=currency).values_list("id", flat=True))
+            list(RevenueAllocation.objects.select_for_update().filter(partner_name__iexact=partner, currency=currency).values_list("id", flat=True))
             list(PartnerPayout.objects.select_for_update().filter(partner_name=partner, currency=currency).values_list("id", flat=True))
             totals = _totals(partner, currency)
             if amount > totals["available"]:
