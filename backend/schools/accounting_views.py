@@ -7,7 +7,7 @@ from django.db import IntegrityError, transaction
 from django.db.models import Q, Sum
 from django.http import HttpResponse
 from django.utils.dateparse import parse_date
-from rest_framework.permissions import IsAuthenticated
+from accounts.permissions import IsAuthenticatedAndPasswordChanged
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
@@ -79,7 +79,7 @@ def _filtered(request):
 
 
 class SchoolCashbookView(APIView):
-    permission_classes = [IsAuthenticated]
+    permission_classes = [IsAuthenticatedAndPasswordChanged]
 
     def get(self, request):
         entries, error = _filtered(request)
