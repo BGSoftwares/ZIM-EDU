@@ -315,16 +315,10 @@ class PasswordResetRequestView(APIView):
             token = default_token_generator.make_token(user)
             reset_url = f"{settings.FRONTEND_BASE_URL}/#password_reset=1&uid={uid}&token={token}"
             message = (
-                f"Hello {user.first_name or user.username},
-
-"
+                f"Hello {user.first_name or user.username},\\n\\n"
                 f"Use the secure link below to reset your ZIM EDU password. "
-                f"The link expires after {settings.PASSWORD_RESET_TIMEOUT // 3600} hours.
-
-"
-                f"{reset_url}
-
-If you did not request this change, ignore this email."
+                f"The link expires after {settings.PASSWORD_RESET_TIMEOUT // 3600} hours.\\n\\n"
+                f"{reset_url}\\n\\nIf you did not request this change, ignore this email."
             )
             try:
                 send_mail("Reset your ZIM EDU password", message, settings.DEFAULT_FROM_EMAIL, [user.email], fail_silently=False)
