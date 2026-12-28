@@ -14,7 +14,8 @@
 - [x] School-scoped member creation and listing.
 - [x] Initial school membership isolation tests.
 - [x] Audit events for school lifecycle and member creation.
-- [ ] Password reset and email verification.
+- [x] Password reset through expiring email tokens and secure confirmation.
+- [ ] Email verification for newly created accounts.
 - [ ] MFA for privileged users.
 - [ ] Complete object-level tenant policy for future academic, content, finance and reporting models.
 
