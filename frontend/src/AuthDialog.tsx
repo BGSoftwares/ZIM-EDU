@@ -9,9 +9,10 @@ type Props = {
   onClose: () => void;
   onModeChange: (mode: Mode) => void;
   onAuthenticated: (user: AuthUser) => void;
+  onForgotPassword: () => void;
 };
 
-export default function AuthDialog({ mode, onClose, onModeChange, onAuthenticated }: Props) {
+export default function AuthDialog({ mode, onClose, onModeChange, onAuthenticated, onForgotPassword }: Props) {
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
@@ -104,6 +105,7 @@ export default function AuthDialog({ mode, onClose, onModeChange, onAuthenticate
                 </>
               )}
               <label>Password<div className="password-field"><input name={mode === "login" ? "password" : "admin_password"} type={showPassword ? "text" : "password"} required minLength={mode === "login" ? 1 : 10} autoComplete={mode === "login" ? "current-password" : "new-password"} placeholder={mode === "login" ? "Your password" : "At least 10 characters"}/><button type="button" onClick={() => setShowPassword(!showPassword)} aria-label={showPassword ? "Hide password" : "Show password"}>{showPassword ? <EyeOff size={17}/> : <Eye size={17}/>}</button></div></label>
+              {mode === "login" && <button className="auth-forgot-link" type="button" onClick={onForgotPassword}>Forgot password?</button>}
               {error && <p className="auth-error" role="alert">{error}</p>}
               <button className="button auth-submit" type="submit" disabled={busy}>{busy ? "Please wait..." : mode === "login" ? "Sign in" : "Submit school registration"} {!busy && <ArrowRight size={16}/>}</button>
             </form>
