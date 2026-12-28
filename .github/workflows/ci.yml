@@ -49,3 +49,12 @@ jobs:
       - name: Build frontend container
         run: docker build -f Dockerfile -t zim-edu-web:ci .
         working-directory: frontend
+      - name: Validate Compose configuration
+        run: docker compose config --quiet
+        working-directory: ..
+        env:
+          POSTGRES_DB: zimedu_ci
+          POSTGRES_USER: zimedu_ci
+          POSTGRES_PASSWORD: ci-only-url-safe-password
+          DJANGO_ALLOWED_HOSTS: localhost
+          DJANGO_CSRF_TRUSTED_ORIGINS: https://localhost
