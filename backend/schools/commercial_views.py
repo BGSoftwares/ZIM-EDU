@@ -84,6 +84,8 @@ class InvoiceReceiptView(APIView):
     permission_classes = [IsApprovedSchoolMember]
 
     def get(self, request, invoice_id):
+        if getattr(request.user, "role", None) != "school_admin":
+            return Response({"detail": "Only the school administrator can view payment receipts."}, status=403)
         from django.http import HttpResponse
         from django.utils.html import escape
         from .commercial_models import SchoolInvoice, PaymentRecord
