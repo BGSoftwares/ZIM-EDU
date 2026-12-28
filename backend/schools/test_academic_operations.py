@@ -134,3 +134,17 @@ class AcademicOperationsApiTests(TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertEqual(len(response.data["sessions"]), 1)
         self.assertEqual([row["student_id"] for row in response.data["sessions"][0]["records"]], [self.student1.id])
+
+    def test_room_cannot_be_double_booked_for_overlapping_lessons(self):
+        second_teacher = User.objects.create_user(username="operationsotherteacher", email="otherteacher2@operations.test", password="Strong-pass-12345", role=User.Role.TEACHER, school=self.school)
+        second_group = ClassGroup.objects.create(school=self.school, academic_year=self.year, grade=self.grade, name="Form 4C")
+        TeacherAllocation.objects.create(school=self.school, teacher=second_teacher, class_group=second_group, subject=self.subject)
+        first = self.client.post("/api/schools/academic/timetable/", self.slot_payload(), format="json")
+        self.assertEqual(first.status_code, 201)
+        second = self.client.post("/api/schools/academic/timetable/", self.slot_payload(class_group=second_group.id, teacher=second_teacher.id, start_time="08:20", end_time="09:00"), format="json")
+        self.assertEqual(second.status_code, 409)
+
+    def test_student_cannot_write_attendance(self):
+        self.client.force_authenticate(self.student1)
+        response = self.client.post("/api/schools/academic/attendance/", self.attendance_payload(), format="json")
+        self.assertEqual(response.status_code, 403)
