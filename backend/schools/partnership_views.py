@@ -101,7 +101,7 @@ class RevenueAllocationView(APIView):
                 payment = PaymentRecord.objects.select_for_update().select_related("invoice", "invoice__school").get(pk=payment_id)
                 if payment.status != PaymentRecord.Status.SUCCEEDED or payment.verified_at is None:
                     return Response({"detail": "Only successfully verified payments can be allocated."}, status=409)
-                if payment.invoice.status != "paid" or payment.invoice.school_id != payment.invoice.school.id:
+                if payment.invoice.status != "paid":
                     return Response({"detail": "The payment invoice is not in a settled state."}, status=409)
                 existing = RevenueAllocation.objects.filter(payment=payment).first()
                 if existing:
@@ -132,3 +132,20 @@ class RevenueAllocationView(APIView):
 def models_end_filter(payment_date):
     from django.db.models import Q
     return Q(ends_at__isnull=True) | Q(ends_at__gt=payment_date)
+
+
+class PartnershipAgreementDeactivateView(APIView):
+    permission_classes = [IsAuthenticated]
+
+    def post(self, request, agreement_id):
+        if not is_platform_admin(request.user):
+            return Response({"detail": "Platform administrator access is required."}, status=403)
+        try:
+            agreement = PartnershipAgreement.objects.get(pk=agreement_id)
+        except PartnershipAgreement.DoesNotExist:
+            return Response({"detail": "Partnership agreement not found."}, status=404)
+        if not agreement.is_active:
+            return Response({"detail": "This agreement is already inactive."}, status=409)
+        agreement.is_active = False
+        agreement.save(update_fields=["is_active"])
+        return Response({"detail": "Partnership agreement deactivated.", "agreement": agreement_data(agreement)})
