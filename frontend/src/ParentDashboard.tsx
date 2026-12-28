@@ -6,6 +6,7 @@ import AssessmentWorkspace from "./AssessmentWorkspace";
 import LearningAnalytics from "./LearningAnalytics";
 import LearningTutor from "./LearningTutor";
 import MfaSettings from "./MfaSettings";
+import AcademicOperationsPanel from "./AcademicOperationsPanel";
 
 type ParentUser = { username: string; first_name?: string; last_name?: string; school_name?: string };
 type ChildClass = { class_name: string; grade: string; education_level: string; academic_year: string; subjects: string[] };
@@ -36,7 +37,7 @@ export default function ParentDashboard({ user, onLogout }: { user: ParentUser; 
       <section className="admin-stats"><article><span className="stat-icon"><Users/></span><small>Linked learners</small><strong>{loading ? "—" : children.length}</strong><em>Children connected to your account</em></article><article><span className="stat-icon green"><GraduationCap/></span><small>Active class enrolments</small><strong>{loading ? "—" : children.reduce((sum, child) => sum + child.classes.length, 0)}</strong><em>Across linked learners</em></article></section>
       <section className="admin-panel"><div className="panel-heading"><div><span className="eyebrow">LEARNER PROFILES</span><h2>My linked learners</h2><p>Contact your school if a learner should be linked or corrected.</p></div><span className="result-count">{children.length} learners</span></div>
         <div className="teacher-assignment-grid">{loading ? <p className="table-empty">Loading linked learners…</p> : children.length === 0 ? <p className="table-empty">No learners are linked to your parent account yet.</p> : children.map(child => <article className="teacher-assignment-card parent-child-card" key={child.id}><div className="teacher-assignment-icon"><GraduationCap size={19}/></div><div className="teacher-assignment-main"><span>{child.relationship || "Parent / guardian"}{child.is_primary_contact ? " · Primary contact" : ""}</span><h3>{child.name}</h3>{child.classes.length === 0 ? <p>No active class enrolments recorded.</p> : child.classes.map(group => <div className="student-subject-list" key={group.class_name}><b>{group.education_level} · {group.grade} · {group.class_name}</b><small>Academic year {group.academic_year}</small><span>{group.subjects.length ? group.subjects.join(" · ") : "No subjects allocated yet."}</span></div>)}</div></article>)}</div>
-      </section><LearningAnalytics role="parent" /><LearningTutor /><AssessmentWorkspace role="parent" /><footer className="admin-footer">ZIM EDU Parent Portal <span>Only learners linked to your account are displayed.</span></footer>
+      </section><AcademicOperationsPanel role="parent" /><LearningAnalytics role="parent" /><LearningTutor /><AssessmentWorkspace role="parent" /><footer className="admin-footer">ZIM EDU Parent Portal <span>Only learners linked to your account are displayed.</span></footer>
     </main>
   </div>;
 }
