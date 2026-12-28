@@ -104,3 +104,26 @@ class RevenueAllocationAdmin(admin.ModelAdmin):
     def has_add_permission(self, request): return False
     def has_change_permission(self, request, obj=None): return False
     def has_delete_permission(self, request, obj=None): return False
+
+
+from .payout_models import PartnerPayout, PartnerPayoutEvent
+
+@admin.register(PartnerPayout)
+class PartnerPayoutAdmin(admin.ModelAdmin):
+    list_display = ('partner_name', 'currency', 'amount', 'status', 'requested_by', 'approved_by', 'paid_at')
+    list_filter = ('status', 'currency', 'payout_method')
+    search_fields = ('partner_name', 'payment_reference', 'destination_label')
+    readonly_fields = ('partner_name', 'currency', 'amount', 'payout_method', 'destination_label', 'status', 'payment_reference', 'rejection_reason', 'requested_by', 'approved_by', 'paid_by', 'created_at', 'approved_at', 'paid_at', 'rejected_at')
+    def has_add_permission(self, request): return False
+    def has_change_permission(self, request, obj=None): return False
+    def has_delete_permission(self, request, obj=None): return False
+    def has_view_permission(self, request, obj=None): return bool(request.user.is_superuser or getattr(request.user, 'role', None) == 'super_admin')
+
+@admin.register(PartnerPayoutEvent)
+class PartnerPayoutEventAdmin(admin.ModelAdmin):
+    list_display = ('payout', 'event_type', 'performed_by', 'created_at')
+    readonly_fields = ('payout', 'event_type', 'performed_by', 'note', 'created_at')
+    def has_add_permission(self, request): return False
+    def has_change_permission(self, request, obj=None): return False
+    def has_delete_permission(self, request, obj=None): return False
+    def has_view_permission(self, request, obj=None): return bool(request.user.is_superuser or getattr(request.user, 'role', None) == 'super_admin')

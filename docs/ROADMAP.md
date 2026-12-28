@@ -95,3 +95,12 @@ A feature is complete only when backend authorization, validation, tests, fronte
 - [x] API authorization, notification ownership, deduplication and email-delivery tests.
 - [ ] Configure and monitor the daily host scheduler in each production deployment.
 - [ ] Automated subscription charging/renewal (requires an approved payment provider and explicit customer consent).
+
+
+## Phase 16 — Advanced financial management and partner payout tracking
+- [x] Partner payout balances calculated from immutable revenue allocations, less paid and reserved payouts, grouped by currency.
+- [x] Payout request workflow with balance checks and reservation of available funds.
+- [x] Independent platform-admin approval and separate completion recording with an external payment reference.
+- [x] Rejection reasons, release of reserved balances, and immutable payout audit events.
+- [x] Platform-only payout API, read-only administrative audit, payout history dashboard and CSV financial statement export.
+- [ ] Automated bank/EcoCash transfers (requires provider integration, credentials, compliance checks and explicit authorization).
