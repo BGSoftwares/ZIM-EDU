@@ -56,7 +56,9 @@
 - [x] Configurable feature entitlement checks for resource and assessment creation (opt-in rollout switch).
 - [x] Learner-cap enforcement on school student-account creation.
 - [x] School administrator billing dashboard for plan details and invoice history.
-- [ ] Auditable school partnership allocation ledger.
+- [x] Auditable school partnership agreements and verified-payment revenue allocation ledger.
+- [x] Platform-admin agreement setup and allocation controls; school-admin read-only, tenant-scoped ledger view.
+- [x] Immutable, idempotent allocation records with database reconciliation constraints and audit identity.
 
 ## Milestone 7 — Production readiness
 - [x] Container build definitions and a Docker Compose deployment baseline for PostgreSQL, Django/Gunicorn and the React/Nginx frontend.

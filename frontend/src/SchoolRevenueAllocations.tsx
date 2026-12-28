@@ -1,0 +1,9 @@
+import { useEffect, useState } from "react";
+import { apiFetch, readApiError } from "./api";
+import { Handshake } from "lucide-react";
+type Row={id:number;invoice_number:string;partner_name:string;currency:string;gross_amount:string;partner_amount:string;platform_amount:string;created_at:string};
+export default function SchoolRevenueAllocations(){
+ const [rows,setRows]=useState<Row[]>([]),[error,setError]=useState("");
+ useEffect(()=>{let active=true;(async()=>{try{const r=await apiFetch("/schools/billing/partnerships/allocations/");if(!r.ok)throw new Error(await readApiError(r,"Unable to load partnership allocations."));const data=await r.json();if(active)setRows(Array.isArray(data)?data:[]);}catch(e){if(active)setError(e instanceof Error?e.message:"Unable to load partnership allocations.");}})();return()=>{active=false;};},[]);
+ return <section className="admin-panel"><div className="panel-heading"><div><span className="eyebrow">PARTNERSHIP / REVENUE</span><h2><Handshake size={18}/> Partnership allocations</h2><p>Verified subscription payments allocated under your school's partnership agreement.</p></div></div>{error&&<div className="admin-error" role="alert">{error}</div>}<div className="school-table-wrap"><table className="school-table"><thead><tr><th>DATE / INVOICE</th><th>GROSS RECEIVED</th><th>PARTNER SHARE</th><th>PLATFORM SHARE</th></tr></thead><tbody>{rows.map(r=><tr key={r.id}><td>{new Date(r.created_at).toLocaleDateString()}<small>{r.invoice_number}</small></td><td>{r.currency} {r.gross_amount}</td><td>{r.currency} {r.partner_amount}<small>{r.partner_name}</small></td><td>{r.currency} {r.platform_amount}</td></tr>)}{rows.length===0&&<tr><td colSpan={4} className="table-empty">No partnership allocations are recorded for your school.</td></tr>}</tbody></table></div><p className="billing-footnote">This is a read-only ledger. Partner payouts are not initiated from this screen.</p></section>;
+}

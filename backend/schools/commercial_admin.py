@@ -81,3 +81,26 @@ class BillingNotificationAdmin(admin.ModelAdmin):
 
     def has_change_permission(self, request, obj=None):
         return False
+
+
+from .partnership_models import PartnershipAgreement, RevenueAllocation
+
+@admin.register(PartnershipAgreement)
+class PartnershipAgreementAdmin(admin.ModelAdmin):
+    list_display = ('school', 'partner_name', 'share_percentage', 'starts_at', 'ends_at', 'is_active')
+    list_filter = ('is_active',)
+    search_fields = ('school__name', 'partner_name', 'reference')
+    readonly_fields = ('school', 'partner_name', 'reference', 'share_percentage', 'starts_at', 'ends_at', 'is_active', 'notes', 'created_by', 'created_at')
+    def has_add_permission(self, request): return False
+    def has_change_permission(self, request, obj=None): return False
+    def has_delete_permission(self, request, obj=None): return False
+
+@admin.register(RevenueAllocation)
+class RevenueAllocationAdmin(admin.ModelAdmin):
+    list_display = ('school', 'partner_name', 'currency', 'gross_amount', 'partner_amount', 'platform_amount', 'created_at')
+    list_filter = ('currency', 'created_at')
+    search_fields = ('school__name', 'partner_name', 'payment__provider_reference', 'payment__invoice__number')
+    readonly_fields = ('payment', 'school', 'agreement', 'partner_name', 'currency', 'gross_amount', 'partner_amount', 'platform_amount', 'created_by', 'created_at')
+    def has_add_permission(self, request): return False
+    def has_change_permission(self, request, obj=None): return False
+    def has_delete_permission(self, request, obj=None): return False
