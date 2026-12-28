@@ -5,8 +5,7 @@ from decimal import Decimal, InvalidOperation
 
 from django.conf import settings
 from django.db import transaction
-from django.db.models import Avg, Sum
-from django.utils import timezone
+from django.db.models import Sum
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
@@ -27,10 +26,14 @@ def _card_payload(card):
             "teacher_remarks": result.teacher_remarks,
         })
     return {
-        "report_card_id": card.id, "school_id": str(card.school_id), "student_id": card.student_id,
-        "class_group_id": card.class_group_id, "academic_year_id": card.academic_year_id,
-        "term_id": card.term_id, "teacher_comment": card.teacher_comment,
-        "headmaster_comment": card.headmaster_comment, "subjects": rows,
+        "report_card_id": card.id, "school_id": str(card.school_id), "school_name": card.school.name,
+        "student_id": card.student_id, "student_name": card.student.get_full_name() or card.student.username,
+        "class_group_id": card.class_group_id, "class_name": card.class_group.name,
+        "grade_name": card.class_group.grade.name, "academic_year_id": card.academic_year_id,
+        "academic_year_name": card.academic_year.name, "term_id": card.term_id, "term_name": card.term.name,
+        "status": card.status, "published_at": card.published_at.isoformat() if card.published_at else None,
+        "teacher_comment": card.teacher_comment, "headmaster_comment": card.headmaster_comment,
+        "subjects": rows,
     }
 
 
