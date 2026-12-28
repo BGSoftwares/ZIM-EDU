@@ -9,6 +9,7 @@ from .finance_reporting_views import FinanceReportView, SubscriptionRenewalMonit
 from .billing_notification_views import BillingNotificationListView, BillingNotificationReadView
 from .partnership_views import PartnershipAgreementView, PartnershipAgreementDeactivateView, RevenueAllocationView
 from .payout_views import PartnerPayoutView, PartnerPayoutActionView, PartnerFinancialStatementView
+from .accounting_views import SchoolCashbookView, SchoolCashbookExportView
 from .assessment_views import (AssessmentQuestionListCreateView, AssessmentListCreateView, AssessmentPublishView, AssessmentAttemptListCreateView, AssessmentResponseView, AssessmentSubmitView, AssessmentMarkView, AssessmentAttemptDetailView, AssessmentResultsView)
 from .academic_views import (
     TeacherOverviewView, StudentOverviewView, ParentOverviewView,
