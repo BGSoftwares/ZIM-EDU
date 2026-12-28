@@ -99,3 +99,14 @@ Platform administrators can create payout requests using `POST /api/schools/bill
 A different platform administrator must approve a request using `POST /api/schools/billing/partner-payouts/<id>/approve/`. A separate administrator must record completion using `POST /api/schools/billing/partner-payouts/<id>/paid/` with an external payment reference. The application records a payment reference; it does not send money or verify a provider transaction automatically. Requests can be rejected with a reason. All state transitions append immutable audit events with actor and timestamp. Payout and event records are read-only in Django admin.
 
 `GET /api/schools/billing/partner-payouts/` returns balances and payout history for platform administrators only. `GET /api/schools/billing/partner-payouts/statement/` downloads a CSV statement; optional `from` and `to` filters use `YYYY-MM-DD`. The platform dashboard provides payout requests, approval actions, completion recording, balances and statement export. School administrators cannot view or initiate platform partner payouts.
+
+
+## School cashbook and operational accounting (Phase 17)
+
+School administrators and finance officers can record school-level income and operating expenses through `/api/schools/billing/cashbook/`. Records belong to the authenticated user's approved school; a client-supplied school identifier is never used to grant access. Platform administrators have read-only oversight and can optionally filter by `?school=<school-id>`. Students, parents, teachers and content managers cannot access the cashbook.
+
+Each entry records its direction, category, positive amount, three-letter currency, transaction date, optional unique school reference, description and recording user. Amounts are summarised separately for each currency. Date, direction and currency filters are supported. The CSV export is available at `/api/schools/billing/cashbook/export/` and is private/no-store.
+
+Cashbook records are immutable and cannot be edited or deleted. To correct an entry, record an exact-value reversal with the opposite direction and same currency; an original entry can be reversed only once. The cashbook is a school operations record and does not replace bank-statement reconciliation, audited financial statements, statutory tax calculations, payroll, procurement controls or period-close approval. Those controls require accounting-policy review before production use.
+
+This school cashbook is separate from platform subscription revenue, partnership allocations and partner payouts. It does not treat unverified EcoCash references as school income or as platform revenue.
