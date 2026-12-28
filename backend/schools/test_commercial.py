@@ -154,7 +154,8 @@ class CommercialOperationsApiTests(TestCase):
     @override_settings(BILLING_ENFORCEMENT_ENABLED=True)
     def test_learner_cap_blocks_new_student_accounts(self):
         self.plan.max_students = 1
-        self.plan.save(update_fields=["max_students"])
+        self.plan.features = ["students"]
+        self.plan.save(update_fields=["max_students", "features"])
         SchoolSubscription.objects.create(
             school=self.school, plan=self.plan, status=SchoolSubscription.Status.ACTIVE,
         )
