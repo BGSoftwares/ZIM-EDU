@@ -50,11 +50,17 @@ class FeeScheduleView(APIView):
     def get(self, request):
         if not _finance(request.user):
             return Response({"detail": "School finance access is required."}, status=403)
+        from .academic_models import AcademicYear, Term, ClassGroup
         schedules = FeeSchedule.objects.filter(school_id=request.user.school_id).select_related("term", "class_group").prefetch_related("items")
-        return Response([{"id": item.id, "name": item.name, "class_group": item.class_group.name, "term": item.term.name,
-                          "currency": item.currency, "is_active": item.is_active,
-                          "items": [{"description": line.description, "amount": _money(line.amount)} for line in item.items.all()]}
-                         for item in schedules])
+        return Response({
+            "schedules": [{"id": item.id, "name": item.name, "class_group": item.class_group.name, "term": item.term.name,
+                           "currency": item.currency, "is_active": item.is_active,
+                           "items": [{"description": line.description, "amount": _money(line.amount)} for line in item.items.all()]}
+                          for item in schedules],
+            "academic_years": [{"id": year.id, "name": year.name} for year in AcademicYear.objects.filter(school_id=request.user.school_id)],
+            "terms": [{"id": term.id, "name": term.name, "academic_year": term.academic_year_id} for term in Term.objects.filter(school_id=request.user.school_id)],
+            "classes": [{"id": group.id, "name": group.name, "academic_year": group.academic_year_id} for group in ClassGroup.objects.filter(school_id=request.user.school_id)],
+        })
 
     @transaction.atomic
     def post(self, request):
