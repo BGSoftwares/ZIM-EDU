@@ -139,3 +139,8 @@ AI_PROVIDER = os.getenv("AI_PROVIDER", "").strip().lower()
 AI_API_KEY = os.getenv("AI_API_KEY", "").strip()
 AI_CHAT_COMPLETIONS_URL = os.getenv("AI_CHAT_COMPLETIONS_URL", "").strip()
 AI_MODEL = os.getenv("AI_MODEL", "").strip()
+
+# The container Nginx proxy forwards this header from the trusted TLS terminator.
+# Enable only when the upstream proxy overwrites X-Forwarded-Proto.
+if os.getenv("DJANGO_TRUST_X_FORWARDED_PROTO", "false").lower() == "true":
+    SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
