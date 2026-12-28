@@ -3,6 +3,7 @@ from .views import (
     LoginView, LogoutView, CurrentUserView, ChangePasswordView,
     PasswordResetRequestView, PasswordResetConfirmView,
     EmailVerificationResendView, EmailVerificationConfirmView,
+    MfaChallengeView, MfaStatusView, MfaSetupView, MfaEnableView, MfaDisableView,
 )
 from .csrf import CsrfTokenView
 
@@ -14,6 +15,11 @@ urlpatterns = [
     path("change-password/", ChangePasswordView.as_view(), name="change-password"),
     path("email-verification/resend/", EmailVerificationResendView.as_view(), name="email-verification-resend"),
     path("email-verification/confirm/", EmailVerificationConfirmView.as_view(), name="email-verification-confirm"),
+    path("mfa/challenge/", MfaChallengeView.as_view(), name="mfa-challenge"),
+    path("mfa/status/", MfaStatusView.as_view(), name="mfa-status"),
+    path("mfa/setup/", MfaSetupView.as_view(), name="mfa-setup"),
+    path("mfa/enable/", MfaEnableView.as_view(), name="mfa-enable"),
+    path("mfa/disable/", MfaDisableView.as_view(), name="mfa-disable"),
     path("password-reset/request/", PasswordResetRequestView.as_view(), name="password-reset-request"),
     path("password-reset/confirm/", PasswordResetConfirmView.as_view(), name="password-reset-confirm"),
 ]
