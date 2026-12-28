@@ -2,6 +2,7 @@ import csv
 from datetime import date
 from decimal import Decimal, InvalidOperation
 
+from django.core.exceptions import ValidationError
 from django.db import IntegrityError, transaction
 from django.db.models import Q, Sum
 from django.http import HttpResponse
@@ -22,6 +23,11 @@ def _school_finance_user(user):
     return getattr(user, "role", None) in {"school_admin", "finance_officer"} and bool(user.school_id)
 
 
+def _csv_cell(value):
+    text = str(value if value is not None else "")
+    return "'" + text if text.startswith(("=", "+", "-", "@", "\t", "\r")) else text
+
+
 def _entry_data(entry):
     return {
         "id": entry.id, "school_id": str(entry.school_id), "direction": entry.direction,
@@ -37,7 +43,10 @@ def _scope(request):
         qs = SchoolCashbookEntry.objects.select_related("school", "recorded_by", "reversal_of")
         school_id = request.query_params.get("school")
         if school_id:
-            qs = qs.filter(school_id=school_id)
+            try:
+                qs = qs.filter(school_id=school_id)
+            except (ValueError, ValidationError):
+                return qs.none()
         return qs
     if _school_finance_user(request.user) and request.user.school.status == School.Status.APPROVED:
         return SchoolCashbookEntry.objects.filter(school_id=request.user.school_id).select_related("school", "recorded_by", "reversal_of")
@@ -151,6 +160,10 @@ class SchoolCashbookExportView(APIView):
         writer = csv.writer(response)
         writer.writerow(["Date", "Direction", "Category", "Amount", "Currency", "Reference", "Description", "Reversal of", "Recorded by"])
         for item in entries[:5000]:
-            writer.writerow([item.transaction_date, item.direction, item.category, item.amount, item.currency, item.reference, item.description, item.reversal_of_id or "", item.recorded_by.username])
+            writer.writerow([
+                item.transaction_date, item.direction, _csv_cell(item.category), item.amount,
+                item.currency, _csv_cell(item.reference), _csv_cell(item.description),
+                item.reversal_of_id or "", _csv_cell(item.recorded_by.username),
+            ])
         response["Cache-Control"] = "private, no-store"
         return response
