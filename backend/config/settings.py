@@ -113,7 +113,7 @@ REST_FRAMEWORK = {
         "rest_framework.throttling.AnonRateThrottle",
         "rest_framework.throttling.UserRateThrottle",
     ],
-    "DEFAULT_THROTTLE_RATES": {"anon": "100/hour", "user": "1000/hour", "login": "10/hour", "school_registration": "5/hour", "password_reset": "5/hour", "tutor_chat": "30/hour"},
+    "DEFAULT_THROTTLE_RATES": {"anon": "100/hour", "user": "1000/hour", "login": "10/hour", "school_registration": "5/hour", "password_reset": "5/hour", "mfa": "10/hour", "mfa_challenge": "10/hour", "tutor_chat": "30/hour"},
 }
 
 SECURE_CONTENT_TYPE_NOSNIFF = True
