@@ -16,7 +16,7 @@ This guide describes a single-host Docker Compose deployment. It is a production
 Create a deployment-only `.env` file from `.env.example`. Never commit it. At minimum, configure:
 
 - A cryptographically random `DJANGO_SECRET_KEY`.
-- Strong, unique `POSTGRES_PASSWORD`, plus `POSTGRES_DB` and `POSTGRES_USER`.
+- Strong, unique, URL-safe `POSTGRES_PASSWORD` (for example, 32 random bytes encoded as hex), plus `POSTGRES_DB` and `POSTGRES_USER`.
 - `DJANGO_ALLOWED_HOSTS` with the exact public hostname(s).
 - `DJANGO_CSRF_TRUSTED_ORIGINS` with the HTTPS origin(s), including scheme.
 - `DJANGO_CORS_ALLOWED_ORIGINS` with the exact browser origin(s).
@@ -25,7 +25,7 @@ Create a deployment-only `.env` file from `.env.example`. Never commit it. At mi
 
 Do not put backend credentials in `VITE_*` variables. Vite variables are embedded in the browser bundle. Do not use the example or CI Django secret in a real deployment.
 
-The Compose file forces `DJANGO_DEBUG=false`, uses PostgreSQL, binds the web port to localhost by default and persists the database and private uploads. The host reverse proxy should connect to the configured localhost port and provide HTTPS.
+The Compose file forces `DJANGO_DEBUG=false`, uses PostgreSQL, binds the web port to localhost by default and persists the database and private uploads. The host reverse proxy should connect to the configured localhost port, provide HTTPS, and overwrite `X-Forwarded-Proto` with the externally observed scheme. The application trusts this header only in the Compose deployment, where the web service is bound to localhost; do not expose the web container directly to untrusted networks.
 
 ## Build and start
 
