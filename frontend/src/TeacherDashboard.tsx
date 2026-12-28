@@ -7,6 +7,7 @@ import LearningAnalytics from "./LearningAnalytics";
 import LearningTutor from "./LearningTutor";
 import MfaSettings from "./MfaSettings";
 import AcademicOperationsPanel from "./AcademicOperationsPanel";
+import ReportCardsPanel from "./ReportCardsPanel";
 
 type TeacherUser = { username: string; first_name?: string; last_name?: string; school_name?: string };
 type Assignment = {
@@ -84,6 +85,7 @@ export default function TeacherDashboard({ user, onLogout }: { user: TeacherUser
         </div>
       </section>
       <AcademicOperationsPanel role="teacher" />
+      <ReportCardsPanel role="teacher" />
       <LearningAnalytics role="teacher" />
       <LearningTutor />
       <AssessmentWorkspace role="teacher" />
