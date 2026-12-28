@@ -3,6 +3,7 @@ from uuid import uuid4
 
 from django.db import IntegrityError, transaction
 from django.utils import timezone
+from django.utils.dateparse import parse_datetime
 from rest_framework import serializers, status
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
@@ -125,7 +126,7 @@ class SchoolInvoiceListCreateView(APIView):
             subtotal = Decimal(str(request.data.get("subtotal")))
             tax = Decimal(str(request.data.get("tax", "0")))
             currency = str(request.data.get("currency", "USD")).upper()
-            if not subtotal.is_finite() or not tax.is_finite() or subtotal < 0 or tax < 0 or len(currency) != 3:
+            if not subtotal.is_finite() or not tax.is_finite() or subtotal < 0 or tax < 0 or len(currency) != 3 or not currency.isalpha() or subtotal.as_tuple().exponent < -2 or tax.as_tuple().exponent < -2:
                 raise ValueError
         except (ValueError, TypeError, ArithmeticError):
             return Response({"detail": "Provide valid non-negative subtotal and tax amounts and a three-letter currency."}, status=400)
@@ -136,7 +137,10 @@ class SchoolInvoiceListCreateView(APIView):
                 subscription = SchoolSubscription.objects.get(pk=subscription_id, school=school)
             except (SchoolSubscription.DoesNotExist, ValueError, TypeError):
                 return Response({"detail": "The subscription does not belong to the selected school."}, status=400)
-        due_at = request.data.get("due_at")
+        due_at_value = request.data.get("due_at")
+        due_at = parse_datetime(due_at_value) if due_at_value else None
+        if due_at_value and due_at is None:
+            return Response({"detail": "due_at must be a valid ISO 8601 datetime."}, status=400)
         invoice = SchoolInvoice.objects.create(
             school=school, subscription=subscription,
             number=f"ZEDU-{timezone.now():%Y%m%d}-{uuid4().hex[:8].upper()}",
