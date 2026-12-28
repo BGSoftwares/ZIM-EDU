@@ -1,10 +1,22 @@
+from django.db import connection
 from django.http import JsonResponse
 from django.views.decorators.http import require_GET
 
+
 @require_GET
 def health(request):
+    """Readiness probe: report healthy only when the configured DB is reachable."""
+    try:
+        connection.ensure_connection()
+    except Exception:
+        # Keep infrastructure details out of the public response.
+        return JsonResponse(
+            {"status": "unavailable", "service": "zim-edu-api"},
+            status=503,
+        )
+
     return JsonResponse({
         "status": "ok",
         "service": "zim-edu-api",
-        "message": "ZIM EDU API foundation is running.",
+        "dependencies": {"database": "ok"},
     })
