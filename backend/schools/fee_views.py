@@ -180,8 +180,9 @@ class LearnerFeePaymentView(APIView):
         if amount > invoice.total - paid - pending:
             return Response({"detail": "This payment exceeds the remaining invoice balance after pending submissions."}, status=409)
         try:
-            payment = LearnerFeePayment.objects.create(invoice=invoice, submitted_by=user, provider=provider,
-                                                       provider_reference=reference, amount=amount, currency=invoice.currency)
+            with transaction.atomic():
+                payment = LearnerFeePayment.objects.create(invoice=invoice, submitted_by=user, provider=provider,
+                                                           provider_reference=reference, amount=amount, currency=invoice.currency)
         except IntegrityError:
             return Response({"detail": "This payment reference has already been submitted."}, status=409)
         record_audit_event(action="fees.payment.submitted", actor=user, school=user.school, target=payment, request=request)
