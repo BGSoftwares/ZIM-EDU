@@ -45,6 +45,9 @@ class LearningResource(models.Model):
     reviewed_at = models.DateTimeField(null=True, blank=True)
     review_note = models.CharField(max_length=500, blank=True)
     download_count = models.PositiveIntegerField(default=0)
+    tutor_index_status = models.CharField(max_length=16, default="not_indexed", db_index=True)
+    tutor_index_error = models.CharField(max_length=240, blank=True)
+    tutor_indexed_at = models.DateTimeField(null=True, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 

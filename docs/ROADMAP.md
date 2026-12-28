@@ -40,10 +40,10 @@
 - [x] Parent access to linked learner assessment result summaries.
 
 ## Milestone 5 — AI learning assistant
-- [ ] Provider abstraction and secure key management.
-- [ ] Approved-content ingestion and retrieval.
-- [ ] Source-aware tutoring and answer quality safeguards.
-- [ ] Generated practice material clearly labelled as AI-created.
+- [x] Provider abstraction and secure backend-only key management.
+- [x] Approved PDF/DOCX/PPTX resource ingestion and school-scoped retrieval.
+- [x] Source-aware tutoring, citation visibility and prompt-injection safeguards.
+- [x] Generated practice questions clearly labelled as AI-created.
 
 ## Milestone 6 — Commercial operations
 - [ ] Configurable subscription plans and subject entitlements.

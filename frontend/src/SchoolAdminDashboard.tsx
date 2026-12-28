@@ -2,6 +2,7 @@ import { FormEvent, useCallback, useEffect, useMemo, useState } from "react";
 import { apiFetch, readApiError } from "./api";
 import ResourceLibraryPanel from "./ResourceLibraryPanel";
 import LearningAnalytics from "./LearningAnalytics";
+import LearningTutor from "./LearningTutor";
 import { BookOpen, GraduationCap, LogOut, RefreshCw, Search, ShieldCheck, UserPlus, Users } from "lucide-react";
 
 type Member = { id: number; username: string; email: string; first_name: string; last_name: string; phone_number?: string; role: string; is_active: boolean; must_change_password: boolean };
@@ -104,6 +105,7 @@ export default function SchoolAdminDashboard({ user, onLogout }: { user: SchoolU
         </tbody></table></div>
       </section>
       <LearningAnalytics role="school_admin" />
+      <LearningTutor />
       <ResourceLibraryPanel />
       <footer className="admin-footer">ZIM EDU School Administration <span>School data is restricted to your institution.</span></footer>
     </main>

@@ -108,7 +108,7 @@ REST_FRAMEWORK = {
         "rest_framework.throttling.AnonRateThrottle",
         "rest_framework.throttling.UserRateThrottle",
     ],
-    "DEFAULT_THROTTLE_RATES": {"anon": "100/hour", "user": "1000/hour", "login": "10/hour", "school_registration": "5/hour", "password_reset": "5/hour"},
+    "DEFAULT_THROTTLE_RATES": {"anon": "100/hour", "user": "1000/hour", "login": "10/hour", "school_registration": "5/hour", "password_reset": "5/hour", "tutor_chat": "30/hour"},
 }
 
 SECURE_CONTENT_TYPE_NOSNIFF = True
@@ -117,3 +117,9 @@ if not DEBUG:
     SECURE_SSL_REDIRECT = os.getenv("SECURE_SSL_REDIRECT", "true").lower() == "true"
     SESSION_COOKIE_SECURE = True
     CSRF_COOKIE_SECURE = True
+
+# AI credentials are read only by the Django backend; never expose them through Vite.
+AI_PROVIDER = os.getenv("AI_PROVIDER", "").strip().lower()
+AI_API_KEY = os.getenv("AI_API_KEY", "").strip()
+AI_CHAT_COMPLETIONS_URL = os.getenv("AI_CHAT_COMPLETIONS_URL", "").strip()
+AI_MODEL = os.getenv("AI_MODEL", "").strip()

@@ -50,6 +50,8 @@ def resource_payload(item):
         "status": item.status,
         "review_note": item.review_note,
         "download_count": item.download_count,
+        "tutor_index_status": item.tutor_index_status,
+        "tutor_index_error": item.tutor_index_error,
         "uploaded_by": item.uploaded_by.get_full_name() or item.uploaded_by.username,
         "created_at": item.created_at,
     }
@@ -324,6 +326,9 @@ class LearningResourceReviewView(APIView):
             "archive": LearningResource.Status.ARCHIVED,
         }[decision]
         item.save(update_fields=["reviewed_by", "reviewed_at", "review_note", "status", "updated_at"])
+        if decision == "publish":
+            from .tutor_services import index_learning_resource
+            index_learning_resource(item)
         AuditEvent.objects.create(
             actor=user,
             school=user.school,
