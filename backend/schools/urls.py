@@ -5,6 +5,7 @@ from .resource_views import LearningResourceListCreateView, LearningResourceRevi
 from .analytics_views import LearningAnalyticsView
 from .tutor_views import TutorConversationListView, TutorConversationDetailView, TutorMessageCreateView
 from .commercial_views import SubscriptionPlanListCreateView, SchoolSubscriptionView, SchoolInvoiceListCreateView, InvoicePaymentListView, SchoolEntitlementsView, InvoiceReceiptView, EcoCashPaymentInstructionsView, InvoicePaymentVerificationView
+from .finance_reporting_views import FinanceReportView, SubscriptionRenewalMonitorView
 from .assessment_views import (AssessmentQuestionListCreateView, AssessmentListCreateView, AssessmentPublishView, AssessmentAttemptListCreateView, AssessmentResponseView, AssessmentSubmitView, AssessmentMarkView, AssessmentAttemptDetailView, AssessmentResultsView)
 from .academic_views import (
     TeacherOverviewView, StudentOverviewView, ParentOverviewView,
@@ -29,6 +30,8 @@ router.register("parent-links", ParentStudentLinkViewSet, basename="parent-link"
 
 urlpatterns = [
     path("billing/entitlements/", SchoolEntitlementsView.as_view(), name="billing-entitlements"),
+    path("billing/reports/finance/", FinanceReportView.as_view(), name="billing-finance-report"),
+    path("billing/subscriptions/renewal-watch/", SubscriptionRenewalMonitorView.as_view(), name="billing-subscription-renewal-watch"),
     path("billing/ecocash/instructions/", EcoCashPaymentInstructionsView.as_view(), name="ecocash-payment-instructions"),
     path("billing/payments/pending/", InvoicePaymentVerificationView.as_view(), name="billing-payments-pending"),
     path("billing/payments/<int:payment_id>/verify/", InvoicePaymentVerificationView.as_view(), name="billing-payment-verify"),
