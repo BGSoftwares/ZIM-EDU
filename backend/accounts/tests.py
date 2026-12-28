@@ -115,3 +115,50 @@ class AuthenticationApiTests(TestCase):
         self.user.refresh_from_db()
         self.assertTrue(self.user.check_password("Another-Strong-pass-456"))
         self.assertEqual(self.client.get("/api/auth/me/").status_code, 200)
+
+
+from django.core import mail
+from django.core.cache import cache
+from django.test import override_settings
+from urllib.parse import parse_qs, urlparse
+
+
+@override_settings(
+    EMAIL_BACKEND="django.core.mail.backends.locmem.EmailBackend",
+    FRONTEND_BASE_URL="https://zimedu.example",
+)
+class PasswordResetApiTests(TestCase):
+    def setUp(self):
+        cache.clear()
+        self.client = APIClient()
+        self.school = School.objects.create(name="Reset Academy", slug="reset-academy", contact_email="office@reset.test", status=School.Status.APPROVED)
+        self.user = User.objects.create_user(username="resetlearner", email="reset@learner.test", password="Strong-reset-pass-123", school=self.school, role=User.Role.STUDENT)
+
+    def test_reset_request_sends_link_without_disclosing_account_existence(self):
+        valid = self.client.post("/api/auth/password-reset/request/", {"email": self.user.email}, format="json")
+        self.assertEqual(valid.status_code, 200)
+        self.assertEqual(valid.data, {"detail": "If an active account matches that email address, password reset instructions will be sent."})
+        self.assertEqual(len(mail.outbox), 1)
+        unknown = self.client.post("/api/auth/password-reset/request/", {"email": "missing@learner.test"}, format="json")
+        self.assertEqual(unknown.status_code, 200)
+        self.assertEqual(unknown.data, valid.data)
+        self.assertEqual(len(mail.outbox), 1)
+
+    def test_valid_reset_link_changes_password_and_cannot_be_reused(self):
+        self.client.post("/api/auth/password-reset/request/", {"email": self.user.email}, format="json")
+        reset_url = next(line for line in mail.outbox[0].body.splitlines() if "password_reset=1" in line)
+        query = parse_qs(urlparse(reset_url).query)
+        payload = {"uid": query["uid"][0], "token": query["token"][0], "new_password": "Another-Reset-Pass-456"}
+        response = self.client.post("/api/auth/password-reset/confirm/", payload, format="json")
+        self.assertEqual(response.status_code, 200)
+        self.user.refresh_from_db()
+        self.assertTrue(self.user.check_password(payload["new_password"]))
+        self.assertFalse(self.user.must_change_password)
+        replay = self.client.post("/api/auth/password-reset/confirm/", payload, format="json")
+        self.assertEqual(replay.status_code, 400)
+
+    def test_invalid_reset_token_is_rejected(self):
+        response = self.client.post("/api/auth/password-reset/confirm/", {
+            "uid": "invalid", "token": "invalid", "new_password": "Another-Reset-Pass-456",
+        }, format="json")
+        self.assertEqual(response.status_code, 400)
