@@ -185,9 +185,7 @@ class LearningResourceListCreateView(APIView):
             ".pdf": signature.startswith(b"%PDF-"),
             ".jpg": signature.startswith(b"\xff\xd8\xff"),
             ".jpeg": signature.startswith(b"\xff\xd8\xff"),
-            ".png": signature.startswith(b"\x89PNG\r
-\x1a
-"),
+            ".png": signature.startswith(b"\x89PNG\r\n\x1a\n"),
             ".mp4": b"ftyp" in signature[4:12],
             ".doc": signature.startswith(ole),
             ".ppt": signature.startswith(ole),
