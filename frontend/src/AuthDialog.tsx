@@ -1,17 +1,23 @@
 import { FormEvent, useState } from "react";
 import { ArrowRight, CheckCircle2, Eye, EyeOff, LockKeyhole, School, X } from "lucide-react";
+import { apiFetch, readApiError } from "./api";
 
 type Mode = "login" | "register";
-type Props = { mode: Mode; onClose: () => void; onModeChange: (mode: Mode) => void };
-const API_BASE = (import.meta.env.VITE_API_BASE_URL || "http://localhost:8000/api").replace(/\/$/, "");
+type AuthUser = { username: string; first_name?: string; role_label?: string; must_change_password?: boolean };
+type Props = {
+  mode: Mode;
+  onClose: () => void;
+  onModeChange: (mode: Mode) => void;
+  onAuthenticated: (user: AuthUser) => void;
+};
 
-export default function AuthDialog({ mode, onClose, onModeChange }: Props) {
+export default function AuthDialog({ mode, onClose, onModeChange, onAuthenticated }: Props) {
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [forcePasswordChange, setForcePasswordChange] = useState(false);
-  const [currentToken, setCurrentToken] = useState("");
+  const [pendingUser, setPendingUser] = useState<AuthUser | null>(null);
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -19,23 +25,13 @@ export default function AuthDialog({ mode, onClose, onModeChange }: Props) {
     const values = Object.fromEntries(new FormData(event.currentTarget).entries());
     const endpoint = mode === "login" ? "/auth/login/" : "/schools/register/";
     try {
-      const response = await fetch(`${API_BASE}${endpoint}`, {
-        method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(values),
-      });
+      const response = await apiFetch(endpoint, { method: "POST", body: JSON.stringify(values) });
+      if (!response.ok) throw new Error(await readApiError(response, "Please check the information and try again."));
       const data = await response.json();
-      if (!response.ok) {
-        const detail = data.detail || Object.entries(data).map(([key, value]) => `${key}: ${Array.isArray(value) ? value.join(", ") : value}`).join(" ");
-        throw new Error(typeof detail === "string" ? detail : "Please check the information and try again.");
-      }
       if (mode === "login") {
-        localStorage.setItem("zim_edu_token", data.token);
-        localStorage.setItem("zim_edu_user", JSON.stringify(data.user));
-        if (data.user.must_change_password) {
-          setCurrentToken(data.token);
-          setForcePasswordChange(true);
-        } else {
-          setMessage(`Welcome back, ${data.user.first_name || data.user.username}. You are signed in as ${data.user.role_label}.`);
-        }
+        setPendingUser(data.user);
+        if (data.user.must_change_password) setForcePasswordChange(true);
+        else setMessage(`Welcome back, ${data.user.first_name || data.user.username}. You are signed in as ${data.user.role_label}.`);
       } else {
         setMessage("Your school registration has been submitted. A ZIM EDU platform administrator must approve it before the school administrator can sign in.");
       }
@@ -48,21 +44,11 @@ export default function AuthDialog({ mode, onClose, onModeChange }: Props) {
     event.preventDefault(); setBusy(true); setError("");
     const values = Object.fromEntries(new FormData(event.currentTarget).entries());
     try {
-      const response = await fetch(`${API_BASE}/auth/change-password/`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json", Authorization: `Token ${currentToken}` },
-        body: JSON.stringify(values),
-      });
+      const response = await apiFetch("/auth/change-password/", { method: "POST", body: JSON.stringify(values) });
+      if (!response.ok) throw new Error(await readApiError(response, "Unable to update your password."));
       const data = await response.json();
-      if (!response.ok) {
-        const detail = data.detail || Object.values(data).flat().join(" ");
-        throw new Error(typeof detail === "string" ? detail : "Unable to update your password.");
-      }
-      localStorage.setItem("zim_edu_token", data.token);
-      const user = JSON.parse(localStorage.getItem("zim_edu_user") || "{}");
-      localStorage.setItem("zim_edu_user", JSON.stringify({ ...user, must_change_password: false }));
-      setForcePasswordChange(false);
-      setMessage("Your password has been changed. Your account is now ready to use.");
+      onAuthenticated(data.user);
+      onClose();
     } catch (err) {
       setError(err instanceof Error ? err.message : "Unable to update your password.");
     } finally { setBusy(false); }
@@ -75,7 +61,7 @@ export default function AuthDialog({ mode, onClose, onModeChange }: Props) {
         <span className="auth-mark"><School size={23}/></span>
         {forcePasswordChange ? (
           <>
-            <span className="eyebrow">FIRST SIGN-IN SECURITY</span>
+            <span className="eyebrow">FIRST-SIGN-IN SECURITY</span>
             <h2 id="auth-title">Create your own password.</h2>
             <p className="auth-intro">Your school administrator created a temporary password. Change it before continuing.</p>
             <form className="auth-form" onSubmit={changePassword}>
@@ -90,7 +76,7 @@ export default function AuthDialog({ mode, onClose, onModeChange }: Props) {
             <CheckCircle2 size={38}/>
             <h2 id="auth-title">{mode === "login" ? "You're signed in" : "Registration received"}</h2>
             <p>{message}</p>
-            <button className="button auth-submit" onClick={onClose}>Continue <ArrowRight size={16}/></button>
+            <button className="button auth-submit" onClick={() => { if (pendingUser) onAuthenticated(pendingUser); onClose(); }}>Continue <ArrowRight size={16}/></button>
           </div>
         ) : (
           <>

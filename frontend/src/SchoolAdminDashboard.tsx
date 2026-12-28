@@ -1,7 +1,7 @@
 import { FormEvent, useCallback, useEffect, useMemo, useState } from "react";
+import { apiFetch, readApiError } from "./api";
 import { BookOpen, GraduationCap, LogOut, RefreshCw, Search, ShieldCheck, UserPlus, Users } from "lucide-react";
 
-const API = (import.meta.env.VITE_API_BASE_URL || "http://localhost:8000/api").replace(/\/$/, "");
 type Member = { id: number; username: string; email: string; first_name: string; last_name: string; phone_number?: string; role: string; is_active: boolean; must_change_password: boolean };
 type SchoolUser = { username: string; first_name?: string; last_name?: string; role: string; school_name?: string };
 type NewMember = { first_name: string; last_name: string; username: string; email: string; phone_number: string; role: "teacher" | "student" | "parent"; password: string };
@@ -16,15 +16,14 @@ export default function SchoolAdminDashboard({ user, onLogout }: { user: SchoolU
   const [query, setQuery] = useState("");
   const [form, setForm] = useState<NewMember>(emptyForm);
   const [showForm, setShowForm] = useState(false);
-  const token = localStorage.getItem("zim_edu_token") || "";
 
   const loadMembers = useCallback(async () => {
     setLoading(true);
     setError("");
     try {
-      const response = await fetch(`${API}/schools/members/`, { headers: { Authorization: `Token ${token}` } });
+      const response = await apiFetch("/schools/members/");
+      if (!response.ok) throw new Error(await readApiError(response, "Unable to load school members."));
       const data: unknown = await response.json();
-      if (!response.ok) throw new Error(typeof data === "object" && data !== null && "detail" in data ? String(data.detail) : "Unable to load school members.");
       if (!Array.isArray(data)) throw new Error("The server returned an unexpected member list.");
       setMembers(data as Member[]);
     } catch (err) {
@@ -32,7 +31,7 @@ export default function SchoolAdminDashboard({ user, onLogout }: { user: SchoolU
     } finally {
       setLoading(false);
     }
-  }, [token]);
+  }, []);
 
   useEffect(() => { void loadMembers(); }, [loadMembers]);
 
@@ -53,15 +52,9 @@ export default function SchoolAdminDashboard({ user, onLogout }: { user: SchoolU
     event.preventDefault();
     setSaving(true); setError(""); setNotice("");
     try {
-      const response = await fetch(`${API}/schools/members/`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json", Authorization: `Token ${token}` },
-        body: JSON.stringify(form),
-      });
-      const data: unknown = await response.json();
+      const response = await apiFetch("/schools/members/", { method: "POST", body: JSON.stringify(form) });
       if (!response.ok) {
-        const message = typeof data === "object" && data !== null && "detail" in data ? String(data.detail) : "Unable to create this account. Check the submitted fields.";
-        throw new Error(message);
+        throw new Error(await readApiError(response, "Unable to create this account. Check the submitted fields."));
       }
       setForm(emptyForm);
       setShowForm(false);
