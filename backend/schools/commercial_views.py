@@ -1,0 +1,166 @@
+from decimal import Decimal
+from uuid import uuid4
+
+from django.db import IntegrityError, transaction
+from django.utils import timezone
+from django.utils.dateparse import parse_datetime
+from rest_framework import serializers, status
+from rest_framework.permissions import IsAuthenticated
+from rest_framework.response import Response
+from rest_framework.views import APIView
+
+from accounts.permissions import IsPlatformAdministrator, IsApprovedSchoolMember
+from .models import School
+from .commercial_models import SubscriptionPlan, SchoolSubscription, SchoolInvoice, PaymentRecord
+
+
+class SubscriptionPlanSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = SubscriptionPlan
+        fields = ["id", "code", "name", "description", "currency", "price", "billing_interval", "max_students", "features", "is_active"]
+        read_only_fields = ["id"]
+
+
+class SchoolSubscriptionSerializer(serializers.ModelSerializer):
+    plan = SubscriptionPlanSerializer(read_only=True)
+    school_name = serializers.CharField(source="school.name", read_only=True)
+
+    class Meta:
+        model = SchoolSubscription
+        fields = ["id", "school", "school_name", "plan", "status", "starts_at", "ends_at", "auto_renew", "created_at"]
+        read_only_fields = fields
+
+
+class SchoolInvoiceSerializer(serializers.ModelSerializer):
+    school_name = serializers.CharField(source="school.name", read_only=True)
+
+    class Meta:
+        model = SchoolInvoice
+        fields = ["id", "number", "school", "school_name", "subscription", "currency", "subtotal", "tax", "total", "status", "issued_at", "due_at", "paid_at", "created_at"]
+        read_only_fields = fields
+
+
+class PaymentRecordSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = PaymentRecord
+        fields = ["id", "provider", "provider_reference", "amount", "currency", "status", "verified_at", "created_at"]
+        read_only_fields = fields
+
+
+class SubscriptionPlanListCreateView(APIView):
+    permission_classes = [IsAuthenticated]
+
+    def get(self, request):
+        plans = SubscriptionPlan.objects.filter(is_active=True)
+        return Response(SubscriptionPlanSerializer(plans, many=True).data)
+
+    def post(self, request):
+        self.permission_classes = [IsPlatformAdministrator]
+        self.check_permissions(request)
+        serializer = SubscriptionPlanSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        plan = serializer.save()
+        return Response(SubscriptionPlanSerializer(plan).data, status=status.HTTP_201_CREATED)
+
+
+class SchoolSubscriptionView(APIView):
+    permission_classes = [IsApprovedSchoolMember]
+
+    def get(self, request):
+        if request.user.is_superuser or getattr(request.user, "role", None) == "super_admin":
+            school_id = request.query_params.get("school")
+        else:
+            if getattr(request.user, "role", None) != "school_admin":
+                return Response({"detail": "Only school administrators can view subscription details."}, status=403)
+            school_id = request.user.school_id
+        if not school_id:
+            return Response({"detail": "A school query parameter is required."}, status=400)
+        subscriptions = SchoolSubscription.objects.filter(school_id=school_id).select_related("school", "plan")
+        return Response(SchoolSubscriptionSerializer(subscriptions, many=True).data)
+
+    def post(self, request):
+        if not (request.user.is_superuser or getattr(request.user, "role", None) == "super_admin"):
+            return Response({"detail": "Platform administrator access is required."}, status=403)
+        school_id = request.data.get("school")
+        plan_id = request.data.get("plan")
+        try:
+            school = School.objects.get(pk=school_id, status=School.Status.APPROVED)
+            plan = SubscriptionPlan.objects.get(pk=plan_id, is_active=True)
+        except (School.DoesNotExist, SubscriptionPlan.DoesNotExist, ValueError, TypeError):
+            return Response({"detail": "Select an approved school and an active plan."}, status=400)
+        try:
+            with transaction.atomic():
+                subscription = SchoolSubscription.objects.create(
+                    school=school, plan=plan, status=SchoolSubscription.Status.ACTIVE,
+                    starts_at=timezone.now(), created_by=request.user,
+                )
+        except IntegrityError:
+            return Response({"detail": "This school already has a current subscription. End it before assigning another."}, status=409)
+        return Response(SchoolSubscriptionSerializer(subscription).data, status=201)
+
+
+class SchoolInvoiceListCreateView(APIView):
+    permission_classes = [IsApprovedSchoolMember]
+
+    def get(self, request):
+        if request.user.is_superuser or getattr(request.user, "role", None) == "super_admin":
+            school_id = request.query_params.get("school")
+        else:
+            if getattr(request.user, "role", None) != "school_admin":
+                return Response({"detail": "Only school administrators can view invoices."}, status=403)
+            school_id = request.user.school_id
+        if not school_id:
+            return Response({"detail": "A school query parameter is required."}, status=400)
+        invoices = SchoolInvoice.objects.filter(school_id=school_id).select_related("school", "subscription")
+        return Response(SchoolInvoiceSerializer(invoices, many=True).data)
+
+    def post(self, request):
+        if not (request.user.is_superuser or getattr(request.user, "role", None) == "super_admin"):
+            return Response({"detail": "Platform administrator access is required."}, status=403)
+        school_id = request.data.get("school")
+        try:
+            school = School.objects.get(pk=school_id, status=School.Status.APPROVED)
+        except (School.DoesNotExist, ValueError, TypeError):
+            return Response({"detail": "An approved school is required."}, status=400)
+        try:
+            subtotal = Decimal(str(request.data.get("subtotal")))
+            tax = Decimal(str(request.data.get("tax", "0")))
+            currency = str(request.data.get("currency", "USD")).upper()
+            if not subtotal.is_finite() or not tax.is_finite() or subtotal < 0 or tax < 0 or len(currency) != 3 or not currency.isalpha() or subtotal.as_tuple().exponent < -2 or tax.as_tuple().exponent < -2:
+                raise ValueError
+        except (ValueError, TypeError, ArithmeticError):
+            return Response({"detail": "Provide valid non-negative subtotal and tax amounts and a three-letter currency."}, status=400)
+        subscription = None
+        subscription_id = request.data.get("subscription")
+        if subscription_id:
+            try:
+                subscription = SchoolSubscription.objects.get(pk=subscription_id, school=school)
+            except (SchoolSubscription.DoesNotExist, ValueError, TypeError):
+                return Response({"detail": "The subscription does not belong to the selected school."}, status=400)
+        due_at_value = request.data.get("due_at")
+        due_at = parse_datetime(due_at_value) if due_at_value else None
+        if due_at_value and due_at is None:
+            return Response({"detail": "due_at must be a valid ISO 8601 datetime."}, status=400)
+        invoice = SchoolInvoice.objects.create(
+            school=school, subscription=subscription,
+            number=f"ZEDU-{timezone.now():%Y%m%d}-{uuid4().hex[:8].upper()}",
+            currency=currency, subtotal=subtotal, tax=tax, total=subtotal + tax,
+            status=SchoolInvoice.Status.ISSUED, issued_at=timezone.now(), due_at=due_at,
+        )
+        return Response(SchoolInvoiceSerializer(invoice).data, status=201)
+
+
+class InvoicePaymentListView(APIView):
+    permission_classes = [IsApprovedSchoolMember]
+
+    def get(self, request, invoice_id):
+        try:
+            invoice = SchoolInvoice.objects.get(pk=invoice_id)
+        except SchoolInvoice.DoesNotExist:
+            return Response({"detail": "Invoice not found."}, status=404)
+        if not (request.user.is_superuser or getattr(request.user, "role", None) == "super_admin" or (
+            getattr(request.user, "role", None) == "school_admin" and request.user.school_id == invoice.school_id
+        )):
+            return Response({"detail": "You do not have access to this invoice."}, status=403)
+        payments = PaymentRecord.objects.filter(invoice=invoice)
+        return Response(PaymentRecordSerializer(payments, many=True).data)
