@@ -1,7 +1,8 @@
-from datetime import date
+from datetime import date, datetime, time, timedelta
 from decimal import Decimal
 
 from django.test import TestCase
+from django.utils import timezone
 from rest_framework.test import APIClient
 
 from accounts.models import User
@@ -33,6 +34,10 @@ class Phase23WeightedTranscriptTests(TestCase):
     def make_attempt(self, kind, score, maximum):
         assessment = Assessment.objects.create(school=self.school, title=f"{kind} assessment", assessment_type=kind, subject=self.subject, grade=self.group.grade, class_group=self.group, academic_year=self.year, created_by=self.teacher, status=Assessment.Status.PUBLISHED)
         AssessmentItem.objects.create(assessment=assessment, question=self.question, sequence=1, marks=maximum)
+        term_date = self.term.start_date + timedelta(days=10)
+        Assessment.objects.filter(pk=assessment.pk).update(
+            created_at=timezone.make_aware(datetime.combine(term_date, time(9, 0)))
+        )
         return AssessmentAttempt.objects.create(school=self.school, assessment=assessment, student=self.student, status=AssessmentAttempt.Status.MARKED, score=score)
 
     def test_weighted_aggregation_uses_configured_weights_and_marked_attempts(self):
@@ -45,6 +50,27 @@ class Phase23WeightedTranscriptTests(TestCase):
         self.assertEqual(response.status_code, 200, response.data)
         self.assertEqual(Decimal(response.data["marks_obtained"]), Decimal("86.00"))
         self.assertEqual(ReportCardSubjectResult.objects.get(report_card=self.card).maximum_marks, Decimal("100"))
+
+    def test_weighted_aggregation_excludes_assessments_created_outside_report_card_term(self):
+        ReportCardAssessmentWeight.objects.create(
+            school=self.school, class_group=self.group, term=self.term, subject=self.subject,
+            assessment_type="test", weight_percentage=Decimal("100"),
+        )
+        self.make_attempt("test", Decimal("8"), 10)
+        later_attempt = self.make_attempt("test", Decimal("0"), 10)
+        later_term_date = self.term.end_date + timedelta(days=1)
+        Assessment.objects.filter(pk=later_attempt.assessment_id).update(
+            created_at=timezone.make_aware(datetime.combine(later_term_date, time(9, 0)))
+        )
+        self.client.force_authenticate(self.teacher)
+        response = self.client.post(
+            "/api/schools/report-cards/aggregate-assessments/",
+            {"report_card_id": self.card.id, "subject_id": self.subject.id},
+            format="json",
+        )
+        self.assertEqual(response.status_code, 200, response.data)
+        self.assertEqual(Decimal(response.data["marks_obtained"]), Decimal("80.00"))
+        self.assertEqual(response.data["breakdown"][0]["assessments_count"], 1)
 
     def test_weights_must_total_100_and_admin_only(self):
         self.client.force_authenticate(self.teacher)
