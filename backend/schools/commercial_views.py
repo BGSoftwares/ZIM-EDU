@@ -263,6 +263,8 @@ class InvoicePaymentListView(APIView):
         reference = str(request.data.get("provider_reference", "")).strip()
         if not reference or len(reference) > 120:
             return Response({"detail": "Enter the EcoCash transaction reference exactly as shown in your confirmation message."}, status=400)
+        if PaymentRecord.objects.filter(invoice=invoice, status=PaymentRecord.Status.PENDING).exists():
+            return Response({"detail": "A payment reference is already awaiting verification for this invoice."}, status=409)
         if PaymentRecord.objects.filter(provider_reference=reference).exists():
             return Response({"detail": "This transaction reference has already been submitted."}, status=409)
         try:
