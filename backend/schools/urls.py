@@ -2,6 +2,7 @@ from django.urls import include, path
 from rest_framework.routers import DefaultRouter
 from .views import SchoolRegistrationView, PlatformSchoolListView, PlatformSchoolApprovalView, SchoolMembersView
 from .resource_views import LearningResourceListCreateView, LearningResourceReviewView, LearningResourceDownloadView
+from .assessment_views import (AssessmentQuestionListCreateView, AssessmentListCreateView, AssessmentPublishView, AssessmentAttemptListCreateView, AssessmentResponseView, AssessmentSubmitView, AssessmentMarkView, AssessmentAttemptDetailView, AssessmentResultsView)
 from .academic_views import (
     TeacherOverviewView, StudentOverviewView, ParentOverviewView,
     AcademicYearViewSet, TermViewSet, CurriculumViewSet, EducationLevelViewSet,
@@ -31,6 +32,15 @@ urlpatterns = [
     path("academic/teacher-overview/", TeacherOverviewView.as_view(), name="teacher-overview"),
     path("academic/student-overview/", StudentOverviewView.as_view(), name="student-overview"),
     path("academic/parent-overview/", ParentOverviewView.as_view(), name="parent-overview"),
+    path("assessments/questions/", AssessmentQuestionListCreateView.as_view(), name="assessment-questions"),
+    path("assessments/", AssessmentListCreateView.as_view(), name="assessments"),
+    path("assessments/results/", AssessmentResultsView.as_view(), name="assessment-results"),
+    path("assessments/<int:assessment_id>/publish/", AssessmentPublishView.as_view(), name="assessment-publish"),
+    path("assessments/<int:assessment_id>/attempts/", AssessmentAttemptListCreateView.as_view(), name="assessment-attempts"),
+    path("assessments/attempts/<int:attempt_id>/", AssessmentAttemptDetailView.as_view(), name="assessment-attempt-detail"),
+    path("assessments/attempts/<int:attempt_id>/responses/", AssessmentResponseView.as_view(), name="assessment-response"),
+    path("assessments/attempts/<int:attempt_id>/submit/", AssessmentSubmitView.as_view(), name="assessment-submit"),
+    path("assessments/attempts/<int:attempt_id>/mark/", AssessmentMarkView.as_view(), name="assessment-mark"),
     path("resources/", LearningResourceListCreateView.as_view(), name="learning-resources"),
     path("resources/<int:resource_id>/review/", LearningResourceReviewView.as_view(), name="learning-resource-review"),
     path("resources/<int:resource_id>/download/", LearningResourceDownloadView.as_view(), name="learning-resource-download"),
