@@ -78,6 +78,14 @@ class SchoolMembersView(APIView):
             return Response({"detail": "Only a school administrator can add school members."}, status=status.HTTP_403_FORBIDDEN)
         if not request.user.school_id:
             return Response({"detail": "Your account is not linked to a school."}, status=400)
+        if request.data.get("role") == User.Role.STUDENT:
+            from .entitlements import learner_limit_error
+            learner_count = User.objects.filter(
+                school_id=request.user.school_id, role=User.Role.STUDENT
+            ).count()
+            blocked = learner_limit_error(request.user.school_id, learner_count)
+            if blocked:
+                return blocked
         serializer = SchoolMemberSerializer(data=request.data, context={"request": request})
         serializer.is_valid(raise_exception=True)
         member = serializer.save()
