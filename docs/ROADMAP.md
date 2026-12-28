@@ -50,7 +50,9 @@
 - [ ] Payment provider integration and server-side verification (payment records are read-only until a verified provider is integrated).
 - [x] School subscriptions with one-current-subscription enforcement and school-scoped visibility.
 - [x] Invoice issuance with server-calculated totals and school-scoped visibility.
-- [ ] Receipts, auditable school partnership allocation ledger and subscription entitlement enforcement.
+- [x] Printable receipts gated by verified payment records and school ownership.
+- [x] Configurable feature entitlement checks for resource and assessment creation (opt-in rollout switch).
+- [ ] Learner-cap enforcement, auditable school partnership allocation ledger and frontend billing dashboard.
 
 ## Milestone 7 — Production readiness
 - [x] Container build definitions and a Docker Compose deployment baseline for PostgreSQL, Django/Gunicorn and the React/Nginx frontend.
