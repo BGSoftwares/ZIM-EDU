@@ -120,15 +120,15 @@ class SchoolCashbookView(APIView):
         try:
             with transaction.atomic():
                 reversal = None
-            if reversal_raw not in (None, ""):
-                try:
-                    reversal = SchoolCashbookEntry.objects.select_for_update().get(pk=int(reversal_raw), school_id=user.school_id)
-                except (SchoolCashbookEntry.DoesNotExist, TypeError, ValueError):
-                    return Response({"detail": "The original entry was not found in your school."}, status=404)
-                if hasattr(reversal, "reversal") or reversal.amount != amount or reversal.currency != currency or reversal.direction == direction:
-                    return Response({"detail": "A reversal must exactly offset an unreversed entry using the same amount and currency and the opposite direction."}, status=409)
-                if reference:
-                    return Response({"detail": "Reversal entries cannot reuse a transaction reference."}, status=400)
+                if reversal_raw not in (None, ""):
+                    try:
+                        reversal = SchoolCashbookEntry.objects.select_for_update().get(pk=int(reversal_raw), school_id=user.school_id)
+                    except (SchoolCashbookEntry.DoesNotExist, TypeError, ValueError):
+                        return Response({"detail": "The original entry was not found in your school."}, status=404)
+                    if hasattr(reversal, "reversal") or reversal.amount != amount or reversal.currency != currency or reversal.direction == direction:
+                        return Response({"detail": "A reversal must exactly offset an unreversed entry using the same amount and currency and the opposite direction."}, status=409)
+                    if reference:
+                        return Response({"detail": "Reversal entries cannot reuse a transaction reference."}, status=400)
                 entry = SchoolCashbookEntry.objects.create(
                     school=user.school, direction=direction, category=category, amount=amount,
                     currency=currency, transaction_date=transaction_date, reference=reference,
