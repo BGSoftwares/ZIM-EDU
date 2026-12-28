@@ -29,3 +29,29 @@ class LearningResourceAdmin(admin.ModelAdmin):
     readonly_fields = ("file_size", "content_type", "download_count", "created_at", "updated_at", "reviewed_at")
 
 from . import commercial_admin  # noqa: F401
+
+from .academic_operations_models import TimetableEntry, AttendanceSession, AttendanceRecord
+
+
+@admin.register(TimetableEntry)
+class TimetableEntryAdmin(admin.ModelAdmin):
+    list_display = ("school", "class_group", "weekday", "start_time", "end_time", "subject", "teacher")
+    list_filter = ("school", "weekday")
+    search_fields = ("school__name", "class_group__name", "subject__name", "teacher__username")
+    readonly_fields = tuple(field.name for field in TimetableEntry._meta.fields)
+
+
+@admin.register(AttendanceSession)
+class AttendanceSessionAdmin(admin.ModelAdmin):
+    list_display = ("school", "class_group", "session_date", "period_label", "marked_by")
+    list_filter = ("school", "session_date")
+    search_fields = ("school__name", "class_group__name", "marked_by__username")
+    readonly_fields = tuple(field.name for field in AttendanceSession._meta.fields)
+
+
+@admin.register(AttendanceRecord)
+class AttendanceRecordAdmin(admin.ModelAdmin):
+    list_display = ("school", "enrollment", "status", "marked_by", "updated_at")
+    list_filter = ("school", "status")
+    search_fields = ("school__name", "enrollment__student__username", "enrollment__student__last_name")
+    readonly_fields = tuple(field.name for field in AttendanceRecord._meta.fields)
