@@ -291,6 +291,9 @@ class AssessmentAttemptListCreateView(APIView):
                 assessment.closes_at
             ) if assessment.closes_at else attempt.started_at + timedelta(minutes=assessment.duration_minutes),
             "assessment": _assessment_data(assessment),
+            "responses": [{"item_id": item.item_id, "answer_text": item.answer_text,
+                           "selected_option": item.selected_option}
+                          for item in attempt.responses.all()],
         }, status=201 if created else 200)
 
 
