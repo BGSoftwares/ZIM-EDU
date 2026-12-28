@@ -87,7 +87,6 @@ def _split_text(text):
 @transaction.atomic
 def index_learning_resource(resource):
     resource = LearningResource.objects.select_for_update().get(pk=resource.pk)
-    TutorKnowledgeChunk.objects.filter(resource=resource).delete()
     try:
         pages = _resource_pages(resource)
         extracted = sum(len(text) for _, text in pages)
@@ -105,17 +104,27 @@ def index_learning_resource(resource):
                 ))
         if not rows:
             raise ValueError("No selectable text was found. Scanned images and unsupported document content need OCR before tutoring.")
-        TutorKnowledgeChunk.objects.bulk_create(rows, batch_size=200)
-        resource.tutor_index_status = "ready"
-        resource.tutor_index_error = ""
-        resource.tutor_indexed_at = timezone.now()
-    except Exception as exc:
-        resource.tutor_index_status = "unsupported" if isinstance(exc, ValueError) else "failed"
+    except ValueError as exc:
+        TutorKnowledgeChunk.objects.filter(resource=resource).delete()
+        resource.tutor_index_status = "unsupported"
         resource.tutor_index_error = str(exc)[:240]
         resource.tutor_indexed_at = timezone.now()
-    resource.save(update_fields=["tutor_index_status", "tutor_index_error", "tutor_indexed_at", "updated_at"])
-    return resource.tutor_index_status, TutorKnowledgeChunk.objects.filter(resource=resource).count()
+        resource.save(update_fields=["tutor_index_status", "tutor_index_error", "tutor_indexed_at", "updated_at"])
+        return resource.tutor_index_status, 0
+    except Exception:
+        resource.tutor_index_status = "failed"
+        resource.tutor_index_error = "Document text extraction failed. Check the file and try publishing it again."
+        resource.tutor_indexed_at = timezone.now()
+        resource.save(update_fields=["tutor_index_status", "tutor_index_error", "tutor_indexed_at", "updated_at"])
+        return resource.tutor_index_status, TutorKnowledgeChunk.objects.filter(resource=resource).count()
 
+    TutorKnowledgeChunk.objects.filter(resource=resource).delete()
+    TutorKnowledgeChunk.objects.bulk_create(rows, batch_size=200)
+    resource.tutor_index_status = "ready"
+    resource.tutor_index_error = ""
+    resource.tutor_indexed_at = timezone.now()
+    resource.save(update_fields=["tutor_index_status", "tutor_index_error", "tutor_indexed_at", "updated_at"])
+    return resource.tutor_index_status, len(rows)
 
 def _terms(text):
     return [term for term in re.findall(r"[a-zA-Z0-9]{3,}", text.lower()) if term not in {
