@@ -13,6 +13,7 @@ from django.utils.decorators import method_decorator
 from django.views.decorators.csrf import csrf_protect
 from rest_framework import permissions, status
 from rest_framework.response import Response
+from rest_framework.exceptions import ValidationError as DRFValidationError
 from rest_framework.views import APIView
 
 from .serializers import LoginSerializer, ChangePasswordSerializer, UserProfileSerializer
@@ -38,7 +39,11 @@ class LoginView(APIView):
 
     def post(self, request):
         serializer = LoginSerializer(data=request.data, context={"request": request})
-        serializer.is_valid(raise_exception=True)
+        try:
+            serializer.is_valid(raise_exception=True)
+        except DRFValidationError:
+            record_audit_event(action="auth.login_failed", metadata={"failure": "invalid_credentials"}, request=request)
+            raise
         user = serializer.validated_data["user"]
         if user.mfa_enabled:
             password_fingerprint = hmac.new(
@@ -120,7 +125,10 @@ class MfaStatusView(APIView):
     permission_classes = [permissions.IsAuthenticated]
 
     def get(self, request):
-        return Response({"enabled": request.user.mfa_enabled})
+        return Response({
+            "enabled": request.user.mfa_enabled,
+            "required": bool(getattr(settings, "ZIMEDU_REQUIRE_PLATFORM_ADMIN_MFA", False) and request.user.is_platform_admin),
+        })
 
 
 class MfaSetupView(APIView):

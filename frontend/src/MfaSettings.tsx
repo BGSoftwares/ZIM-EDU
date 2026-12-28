@@ -4,6 +4,7 @@ import { apiFetch, readApiError } from "./api";
 
 export default function MfaSettings() {
   const [enabled, setEnabled] = useState(false);
+  const [required, setRequired] = useState(false);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [secret, setSecret] = useState("");
@@ -20,6 +21,7 @@ export default function MfaSettings() {
       if (!response.ok) throw new Error(await readApiError(response, "Unable to load MFA status."));
       const data = await response.json();
       setEnabled(Boolean(data.enabled));
+      setRequired(Boolean(data.required));
     } catch (err) {
       setError(err instanceof Error ? err.message : "Unable to load MFA status.");
     } finally { setLoading(false); }
@@ -72,6 +74,7 @@ export default function MfaSettings() {
     <div className="panel-heading"><div><span className="eyebrow">ACCOUNT PROTECTION</span><h2 id="mfa-settings-title">Multi-factor authentication</h2><p>Use an authenticator app for an extra sign-in check.</p></div><span className="result-count">{loading ? "Checking…" : enabled ? "Enabled" : "Not enabled"}</span></div>
     {error && <p className="admin-error" role="alert">{error}</p>}
     {notice && <p className="admin-notice" role="status">{notice}</p>}
+    {required && !enabled && <p className="admin-error" role="alert">Platform policy requires authenticator MFA. Complete setup below before using protected platform functions.</p>}
     {loading ? <p>Checking your security settings…</p> : enabled ? <>
       <p><ShieldCheck size={16}/> Authenticator verification is required when you sign in.</p>
       <form className="auth-form" onSubmit={disable}>
