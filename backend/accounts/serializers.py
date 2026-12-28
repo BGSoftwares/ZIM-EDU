@@ -14,6 +14,8 @@ class LoginSerializer(serializers.Serializer):
         if user is None:
             user = User.objects.filter(username__iexact=identifier).first()
         if user and user.check_password(attrs["password"]):
+            if not user.email_verified:
+                raise serializers.ValidationError({"detail": "Please verify your email address before signing in. You can request a new verification link."})
             if not user.is_active:
                 raise serializers.ValidationError({"detail": "This account is not active. If your school registration is pending, please wait for platform approval."})
             if not user.is_superuser and user.role != User.Role.SUPER_ADMIN:
@@ -27,6 +29,8 @@ class LoginSerializer(serializers.Serializer):
         )
         if not authenticated:
             raise serializers.ValidationError({"detail": "Invalid sign-in details."})
+        if not authenticated.email_verified:
+            raise serializers.ValidationError({"detail": "Please verify your email address before signing in. You can request a new verification link."})
         if not authenticated.is_active:
             raise serializers.ValidationError({"detail": "This account is not active. If your school is awaiting approval, please contact the platform administrator."})
         school = getattr(authenticated, "school", None)

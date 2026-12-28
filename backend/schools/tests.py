@@ -29,6 +29,7 @@ class SchoolOnboardingApiTests(TestCase):
         self.assertEqual(school.status, School.Status.PENDING)
         self.assertEqual(admin.role, User.Role.SCHOOL_ADMIN)
         self.assertFalse(admin.is_active)
+        self.assertFalse(admin.email_verified)
         self.assertEqual(admin.school_id, school.id)
         self.assertTrue(AuditEvent.objects.filter(action="school.registration_submitted", school=school).exists())
     def test_platform_admin_can_approve_school_and_activate_members(self):

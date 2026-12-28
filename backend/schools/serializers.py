@@ -1,5 +1,6 @@
 from django.contrib.auth import get_user_model, password_validation
 from django.db import transaction
+from accounts.email_verification import send_verification_email
 from django.utils.text import slugify
 from rest_framework import serializers
 
@@ -48,11 +49,12 @@ class SchoolRegistrationSerializer(serializers.Serializer):
             slug = f"{base_slug[:175]}-{suffix}"
             suffix += 1
         school = School.objects.create(name=name, slug=slug, **validated_data)
-        User.objects.create_user(
+        admin = User.objects.create_user(
             username=username, email=email, password=password,
             first_name=first_name, last_name=last_name,
-            role=User.Role.SCHOOL_ADMIN, school=school, is_active=False,
+            role=User.Role.SCHOOL_ADMIN, school=school, is_active=False, email_verified=False,
         )
+        transaction.on_commit(lambda: send_verification_email(admin))
         return school
 
 class SchoolSummarySerializer(serializers.ModelSerializer):
@@ -94,10 +96,12 @@ class SchoolMemberSerializer(serializers.ModelSerializer):
             raise serializers.ValidationError("This username is already taken.")
         return value
 
+    @transaction.atomic
     def create(self, validated_data):
         password = validated_data.pop("password")
         request = self.context["request"]
-        user = User(**validated_data, school=request.user.school, is_active=True, must_change_password=True)
+        user = User(**validated_data, school=request.user.school, is_active=True, must_change_password=True, email_verified=False)
         user.set_password(password)
         user.save()
+        transaction.on_commit(lambda: send_verification_email(user))
         return user

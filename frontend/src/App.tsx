@@ -7,6 +7,7 @@ import TeacherDashboard from "./TeacherDashboard";
 import StudentDashboard from "./StudentDashboard";
 import ParentDashboard from "./ParentDashboard";
 import PasswordRecoveryDialog from "./PasswordRecoveryDialog";
+import EmailVerificationPage from "./EmailVerificationPage";
 import ContentManagerDashboard from "./ContentManagerDashboard";
 import { ArrowRight, BookOpen, BrainCircuit, ClipboardCheck, GraduationCap, Menu, PlayCircle, School, Sparkles, Users } from "lucide-react";
 
@@ -25,6 +26,7 @@ function App() {
   const [authMode, setAuthMode] = useState<"login" | "register" | "recover" | "reset" | null>(null);
   const [resetUid, setResetUid] = useState("");
   const [resetToken, setResetToken] = useState("");
+  const [verificationToken, setVerificationToken] = useState("");
   const [storedUser, setStoredUser] = useState<any>(null);
   const [sessionLoading, setSessionLoading] = useState(true);
   useEffect(() => {
@@ -43,6 +45,10 @@ function App() {
   }, []);
   useEffect(() => {
     const params = new URLSearchParams(window.location.hash.replace(/^#/, ""));
+    if (params.get("email_verify") === "1") {
+      setVerificationToken(params.get("token") || "");
+      window.history.replaceState({}, document.title, window.location.pathname);
+    }
     if (params.get("password_reset") === "1") {
       setResetUid(params.get("uid") || "");
       setResetToken(params.get("token") || "");
@@ -60,6 +66,7 @@ function App() {
     try { await apiFetch("/auth/logout/", { method: "POST" }); }
     finally { setStoredUser(null); }
   };
+  if (verificationToken) return <EmailVerificationPage token={verificationToken} onBackToLogin={() => { setVerificationToken(""); setAuthMode("login"); }} />;
   if (sessionLoading) return <div className="site-shell" aria-live="polite">Loading your secure ZIM EDU session…</div>;
   if (authMode === "recover" || authMode === "reset") return <PasswordRecoveryDialog mode={authMode === "recover" ? "request" : "reset"} uid={resetUid} token={resetToken} onClose={() => setAuthMode(null)} onBackToLogin={() => setAuthMode("login")} />;
   if (isPlatformAdmin) return <PlatformDashboard user={storedUser} onLogout={logout} />;
