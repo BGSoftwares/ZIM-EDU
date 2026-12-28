@@ -113,3 +113,39 @@ class PaymentRecord(models.Model):
     class Meta:
         ordering = ["-created_at"]
         constraints = [models.CheckConstraint(condition=Q(amount__gt=0), name="payment_amount_positive")]
+
+
+class BillingNotification(models.Model):
+    class EventType(models.TextChoices):
+        RENEWAL_30_DAY = "renewal_30_day", "Subscription ends within 30 days"
+        RENEWAL_7_DAY = "renewal_7_day", "Subscription ends within 7 days"
+        RENEWAL_1_DAY = "renewal_1_day", "Subscription ends within 1 day"
+        SUBSCRIPTION_EXPIRED = "subscription_expired", "Subscription has expired"
+
+    class EmailStatus(models.TextChoices):
+        NOT_CONFIGURED = "not_configured", "Email not configured"
+        SENT = "sent", "Email sent"
+        FAILED = "failed", "Email delivery failed"
+
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="billing_notifications")
+    school = models.ForeignKey("schools.School", on_delete=models.CASCADE, related_name="billing_notifications")
+    subscription = models.ForeignKey(SchoolSubscription, on_delete=models.CASCADE, related_name="notifications")
+    event_type = models.CharField(max_length=32, choices=EventType.choices)
+    title = models.CharField(max_length=180)
+    message = models.TextField()
+    idempotency_key = models.CharField(max_length=180, unique=True)
+    read_at = models.DateTimeField(null=True, blank=True)
+    email_status = models.CharField(max_length=20, choices=EmailStatus.choices, default=EmailStatus.NOT_CONFIGURED)
+    email_sent_at = models.DateTimeField(null=True, blank=True)
+    email_error = models.CharField(max_length=240, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-created_at"]
+        indexes = [
+            models.Index(fields=["user", "read_at", "created_at"], name="billing_notice_user_read"),
+            models.Index(fields=["school", "created_at"], name="billing_notice_school_date"),
+        ]
+
+    def __str__(self):
+        return f"{self.title} — {self.school.name}"
