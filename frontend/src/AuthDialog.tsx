@@ -86,15 +86,6 @@ export default function AuthDialog({ mode, onClose, onModeChange, onAuthenticate
               <label>Current temporary password<input name="current_password" type="password" required autoComplete="current-password"/></label>
               <label>New password<input name="new_password" type="password" required minLength={10} autoComplete="new-password" placeholder="At least 10 characters"/></label>
               {error && <p className="auth-error" role="alert">{error}</p>}
-              {mode === "login" && error.toLowerCase().includes("verify your email") && (
-                <div className="auth-verification-resend">
-                  {!showVerificationResend ? <button className="auth-forgot-link" type="button" onClick={() => setShowVerificationResend(true)}>Resend verification email</button> : <>
-                    <label>Email address<input type="email" value={verificationEmail} onChange={event => setVerificationEmail(event.target.value)} required placeholder="you@example.com"/></label>
-                    <button className="button auth-submit" type="button" onClick={resendVerification} disabled={busy || !verificationEmail.includes("@")}>{busy ? "Sending…" : "Send verification link"}</button>
-                  </>}
-                  {verificationNotice && <p className="auth-security" role="status">{verificationNotice}</p>}
-                </div>
-              )}
               <button className="button auth-submit" type="submit" disabled={busy}>{busy ? "Updating..." : "Change password"} <ArrowRight size={16}/></button>
             </form>
           </>
@@ -133,6 +124,15 @@ export default function AuthDialog({ mode, onClose, onModeChange, onAuthenticate
               <label>Password<div className="password-field"><input name={mode === "login" ? "password" : "admin_password"} type={showPassword ? "text" : "password"} required minLength={mode === "login" ? 1 : 10} autoComplete={mode === "login" ? "current-password" : "new-password"} placeholder={mode === "login" ? "Your password" : "At least 10 characters"}/><button type="button" onClick={() => setShowPassword(!showPassword)} aria-label={showPassword ? "Hide password" : "Show password"}>{showPassword ? <EyeOff size={17}/> : <Eye size={17}/>}</button></div></label>
               {mode === "login" && <button className="auth-forgot-link" type="button" onClick={onForgotPassword}>Forgot password?</button>}
               {error && <p className="auth-error" role="alert">{error}</p>}
+              {mode === "login" && error.toLowerCase().includes("verify your email") && (
+                <div className="auth-verification-resend">
+                  {!showVerificationResend ? <button className="auth-forgot-link" type="button" onClick={() => setShowVerificationResend(true)}>Resend verification email</button> : <>
+                    <label>Email address<input type="email" value={verificationEmail} onChange={event => setVerificationEmail(event.target.value)} required placeholder="you@example.com"/></label>
+                    <button className="button auth-submit" type="button" onClick={resendVerification} disabled={busy || !verificationEmail.includes("@")}>{busy ? "Sending…" : "Send verification link"}</button>
+                  </>}
+                  {verificationNotice && <p className="auth-security" role="status">{verificationNotice}</p>}
+                </div>
+              )}
               <button className="button auth-submit" type="submit" disabled={busy}>{busy ? "Please wait..." : mode === "login" ? "Sign in" : "Submit school registration"} {!busy && <ArrowRight size={16}/>}</button>
             </form>
             <p className="auth-switch">{mode === "login" ? "Represent a school?" : "Already have an account?"} <button onClick={() => { setError(""); setMessage(""); onModeChange(mode === "login" ? "register" : "login"); }}>{mode === "login" ? "Register your school" : "Sign in"}</button></p>
