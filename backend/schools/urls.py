@@ -8,6 +8,7 @@ from .commercial_views import SubscriptionPlanListCreateView, SchoolSubscription
 from .finance_reporting_views import FinanceReportView, SubscriptionRenewalMonitorView
 from .billing_notification_views import BillingNotificationListView, BillingNotificationReadView
 from .partnership_views import PartnershipAgreementView, PartnershipAgreementDeactivateView, RevenueAllocationView
+from .payout_views import PartnerPayoutView, PartnerPayoutActionView, PartnerFinancialStatementView
 from .assessment_views import (AssessmentQuestionListCreateView, AssessmentListCreateView, AssessmentPublishView, AssessmentAttemptListCreateView, AssessmentResponseView, AssessmentSubmitView, AssessmentMarkView, AssessmentAttemptDetailView, AssessmentResultsView)
 from .academic_views import (
     TeacherOverviewView, StudentOverviewView, ParentOverviewView,
@@ -35,6 +36,9 @@ urlpatterns = [
     path("billing/partnerships/agreements/", PartnershipAgreementView.as_view(), name="partnership-agreements"),
     path("billing/partnerships/agreements/<int:agreement_id>/deactivate/", PartnershipAgreementDeactivateView.as_view(), name="partnership-agreement-deactivate"),
     path("billing/partnerships/allocations/", RevenueAllocationView.as_view(), name="partnership-allocations"),
+    path("billing/partner-payouts/", PartnerPayoutView.as_view(), name="partner-payouts"),
+    path("billing/partner-payouts/<int:payout_id>/<str:action>/", PartnerPayoutActionView.as_view(), name="partner-payout-action"),
+    path("billing/partner-payouts/statement/", PartnerFinancialStatementView.as_view(), name="partner-financial-statement"),
     path("billing/notifications/", BillingNotificationListView.as_view(), name="billing-notifications"),
     path("billing/notifications/<int:notification_id>/read/", BillingNotificationReadView.as_view(), name="billing-notification-read"),
     path("billing/notifications/", BillingNotificationListView.as_view(), name="billing-notifications"),
