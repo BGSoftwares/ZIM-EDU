@@ -43,3 +43,19 @@ def entitlement_error(school_id, feature):
             status=status.HTTP_403_FORBIDDEN,
         )
     return None
+
+def learner_limit_error(school_id, current_count):
+    """Return a response when the assigned plan's learner cap has been reached."""
+    if not getattr(settings, "BILLING_ENFORCEMENT_ENABLED", False):
+        return None
+    from rest_framework.response import Response
+    subscription = current_subscription(school_id)
+    if subscription is None:
+        return entitlement_error(school_id, "students")
+    limit = subscription.plan.max_students
+    if limit is not None and current_count >= limit:
+        return Response(
+            {"code": "learner_limit_reached", "detail": "Your subscription's learner limit has been reached. Upgrade the plan to add more learners."},
+            status=403,
+        )
+    return None
