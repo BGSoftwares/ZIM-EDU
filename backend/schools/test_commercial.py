@@ -362,7 +362,8 @@ class CommercialOperationsApiTests(TestCase):
         self.assertEqual(summary["received_total"], "20.00")
         self.assertEqual(summary["pending_payment_total"], "15.00")
         self.assertEqual(len(response.data["recent_payments"]), 2)
-        self.assertEqual(response.data["recent_payments"][0]["verified_by"], "billingroot")
+        verified_payment = next(row for row in response.data["recent_payments"] if row["provider_reference"] == "FIN-PAID-001")
+        self.assertEqual(verified_payment["verified_by"], "billingroot")
         self.assertEqual(response.data["outstanding_invoices"][0]["number"], "ZEDU-FIN-OPEN")
 
     def test_school_finance_report_is_limited_to_own_school(self):
