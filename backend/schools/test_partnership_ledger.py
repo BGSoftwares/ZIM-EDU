@@ -93,3 +93,28 @@ class PartnershipLedgerTests(TestCase):
             row.save()
         with self.assertRaises(ValueError):
             row.delete()
+
+    def test_platform_admin_can_deactivate_agreement(self):
+        agreement = self.agreement()
+        self.client.force_authenticate(self.platform)
+        response = self.client.post(f"/api/schools/billing/partnerships/agreements/{agreement.id}/deactivate/")
+        self.assertEqual(response.status_code, 200)
+        agreement.refresh_from_db()
+        self.assertFalse(agreement.is_active)
+
+    def test_school_admin_cannot_deactivate_agreement(self):
+        agreement = self.agreement()
+        self.client.force_authenticate(self.admin)
+        response = self.client.post(f"/api/schools/billing/partnerships/agreements/{agreement.id}/deactivate/")
+        self.assertEqual(response.status_code, 403)
+        agreement.refresh_from_db()
+        self.assertTrue(agreement.is_active)
+
+    def test_invalid_partner_percentage_is_rejected(self):
+        self.client.force_authenticate(self.platform)
+        response = self.client.post("/api/schools/billing/partnerships/agreements/", {
+            "school": str(self.school.pk), "partner_name": "Invalid Partner",
+            "share_percentage": "100.01", "starts_at": timezone.now().isoformat(),
+        }, format="json")
+        self.assertEqual(response.status_code, 400)
+        self.assertEqual(PartnershipAgreement.objects.count(), 0)
