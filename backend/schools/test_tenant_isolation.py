@@ -145,3 +145,23 @@ class SchoolTenantIsolationApiTests(TestCase):
         self.assertEqual(listing.status_code, 200, listing.data)
         self.assertEqual([item["id"] for item in listing.data], [self.resource_a.id])
         self.assertEqual(download.status_code, 404)
+
+
+    def test_academic_create_rejects_nested_cross_school_relationships(self):
+        # A record can appear tenant-local while its own foreign key points to
+        # another school's data. The API must reject that corrupted relationship.
+        cross_tenant_subject = Subject.objects.create(
+            school=self.school_a,
+            curriculum=self.curriculum_b,
+            name="Cross-tenant subject",
+        )
+        self.client.force_authenticate(self.admin_a)
+        response = self.client.post(
+            "/api/schools/academic/topics/",
+            {"subject": cross_tenant_subject.id, "name": "Unsafe topic", "sequence": 1},
+            format="json",
+        )
+        self.assertEqual(response.status_code, 400, response.data)
+        self.assertFalse(
+            cross_tenant_subject.topics.filter(name="Unsafe topic").exists()
+        )
