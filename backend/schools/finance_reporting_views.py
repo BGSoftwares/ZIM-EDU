@@ -3,6 +3,7 @@ from decimal import Decimal
 
 from django.db.models import Count, Q, Sum
 from django.utils import timezone
+from django.utils.dateparse import parse_date
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
@@ -12,6 +13,10 @@ from .commercial_models import PaymentRecord, SchoolInvoice, SchoolSubscription
 
 def _platform_admin(user):
     return bool(user.is_superuser or getattr(user, "role", None) == "super_admin")
+
+
+def _money(value):
+    return str((value if value is not None else Decimal("0.00")).quantize(Decimal("0.01")))
 
 
 def _school_scope(request):
@@ -37,14 +42,18 @@ class FinanceReportView(APIView):
         start_date = None
         end_date = None
         if start_value:
-            from django.utils.dateparse import parse_date
-            start_date = parse_date(start_value)
+            try:
+                start_date = parse_date(start_value)
+            except (TypeError, ValueError):
+                start_date = None
             if start_date is None:
                 return Response({"detail": "The from date must use YYYY-MM-DD."}, status=400)
             invoices = invoices.filter(created_at__date__gte=start_date)
         if end_value:
-            from django.utils.dateparse import parse_date
-            end_date = parse_date(end_value)
+            try:
+                end_date = parse_date(end_value)
+            except (TypeError, ValueError):
+                end_date = None
             if end_date is None:
                 return Response({"detail": "The to date must use YYYY-MM-DD."}, status=400)
             invoices = invoices.filter(created_at__date__lte=end_date)
@@ -77,9 +86,9 @@ class FinanceReportView(APIView):
             currency_rows[row["currency"]] = {
                 "currency": row["currency"],
                 "invoice_count": row["invoice_count"],
-                "issued_total": str(row["issued_total"] or Decimal("0.00")),
-                "paid_total": str(row["paid_total"] or Decimal("0.00")),
-                "outstanding_total": str(row["outstanding_total"] or Decimal("0.00")),
+                "issued_total": _money(row["issued_total"]),
+                "paid_total": _money(row["paid_total"]),
+                "outstanding_total": _money(row["outstanding_total"]),
                 "overdue_count": row["overdue_count"],
                 "received_total": "0.00",
                 "pending_payment_total": "0.00",
@@ -95,9 +104,9 @@ class FinanceReportView(APIView):
                 "rejected_payment_total": "0.00", "payment_count": 0,
             })
             target.update({
-                "received_total": str(row["received_total"] or Decimal("0.00")),
-                "pending_payment_total": str(row["pending_total"] or Decimal("0.00")),
-                "rejected_payment_total": str(row["rejected_total"] or Decimal("0.00")),
+                "received_total": _money(row["received_total"]),
+                "pending_payment_total": _money(row["pending_total"]),
+                "rejected_payment_total": _money(row["rejected_total"]),
                 "payment_count": row["payment_count"],
             })
 
