@@ -85,6 +85,10 @@ class TeacherOverviewView(APIView):
             group = allocation.class_group
             items.append({
                 "id": allocation.id,
+                "subject_id": allocation.subject_id,
+                "class_group_id": group.id,
+                "grade_id": group.grade_id,
+                "academic_year_id": group.academic_year_id,
                 "subject": allocation.subject.name,
                 "subject_code": allocation.subject.code,
                 "class_name": group.name,
