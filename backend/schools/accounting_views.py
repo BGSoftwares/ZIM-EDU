@@ -148,7 +148,7 @@ class SchoolCashbookView(APIView):
 
 
 class SchoolCashbookExportView(APIView):
-    permission_classes = [IsAuthenticated]
+    permission_classes = [IsAuthenticatedAndPasswordChanged]
 
     def get(self, request):
         entries, error = _filtered(request)
