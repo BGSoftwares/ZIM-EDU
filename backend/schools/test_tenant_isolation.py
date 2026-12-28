@@ -1,5 +1,3 @@
-from datetime import date
-
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test import TestCase, override_settings
 from rest_framework.test import APIClient
@@ -108,8 +106,8 @@ class SchoolTenantIsolationApiTests(TestCase):
         self.assertEqual(response.status_code, 200, response.data)
         returned_ids = {item["id"] for item in response.data}
         self.assertIn(self.admin_a.id, returned_ids)
+        self.assertIn(self.student_a.id, returned_ids)
         self.assertNotIn(self.admin_b.id, returned_ids)
-        self.assertNotIn(self.student_a.id, set())
 
     def test_resource_catalog_is_scoped_to_the_authenticated_school(self):
         self.client.force_authenticate(self.admin_a)
