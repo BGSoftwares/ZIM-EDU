@@ -5,7 +5,7 @@ type Role = "teacher" | "student" | "parent";
 type Assignment = { id: number; subject_id: number; class_group_id: number; grade_id: number; academic_year_id: number; subject: string; class_name: string; grade: string; academic_year: string };
 type Question = { id: number; prompt: string; question_type: string; options: string[]; default_marks: number; subject: number; answer_key?: string; correct_option?: string };
 type PaperQuestion = { id: number; sequence: number; marks: number; question: Question };
-type Assessment = { id: number; title: string; status: string; subject_name: string; class_name: string; total_marks: number; duration_minutes: number; questions: PaperQuestion[] };
+type Assessment = { id: number; title: string; instructions?: string; status: string; subject_name: string; class_name: string; total_marks: number; duration_minutes: number; questions: PaperQuestion[] };
 type ActiveAttempt = { id: number; status: string; assessment: Assessment };
 type Result = { attempt_id: number; assessment_title: string; subject: string; student: string; status: string; score: string | null; total_marks: number };
 
