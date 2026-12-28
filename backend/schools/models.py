@@ -50,4 +50,6 @@ from .partnership_models import PartnershipAgreement, RevenueAllocation  # noqa:
 
 from .payout_models import PartnerPayout, PartnerPayoutEvent  # noqa: E402,F401
 
+from .academic_operations_models import TimetableEntry, AttendanceSession, AttendanceRecord  # noqa: E402,F401
+
 from .accounting_models import SchoolCashbookEntry  # noqa: E402,F401
