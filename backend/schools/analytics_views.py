@@ -101,7 +101,7 @@ class LearningAnalyticsView(APIView):
         rows = []
         for attempt in qs.order_by("-submitted_at", "-started_at"):
             percentage = _percentage(attempt)
-            total = attempt.assessment.items.aggregate(value=Sum("marks"))["value"] or 0
+            total = _total_marks(attempt)
             rows.append({
                 "attempt_id": attempt.id,
                 "student_id": attempt.student_id,
