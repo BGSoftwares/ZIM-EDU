@@ -23,6 +23,7 @@ class TimetableEntry(models.Model):
             models.CheckConstraint(condition=Q(weekday__gte=0, weekday__lte=6), name="timetable_weekday_valid"),
             models.CheckConstraint(condition=Q(end_time__gt=models.F("start_time")), name="timetable_end_after_start"),
             models.UniqueConstraint(fields=["class_group", "weekday", "start_time"], name="timetable_class_slot_unique"),
+            models.UniqueConstraint(fields=["teacher", "weekday", "start_time"], name="timetable_teacher_slot_unique"),
         ]
         indexes = [models.Index(fields=["school", "weekday", "start_time"], name="timetable_school_day_idx")]
 
