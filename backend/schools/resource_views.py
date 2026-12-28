@@ -34,6 +34,8 @@ def resource_manager(user):
 
 
 def resource_payload(item):
+    # Internal tutor indexing diagnostics stay server-side. They can contain
+    # operational details and are not required by any learner-facing workflow.
     return {
         "id": item.id,
         "title": item.title,
@@ -50,8 +52,6 @@ def resource_payload(item):
         "status": item.status,
         "review_note": item.review_note,
         "download_count": item.download_count,
-        "tutor_index_status": item.tutor_index_status,
-        "tutor_index_error": item.tutor_index_error,
         "uploaded_by": item.uploaded_by.get_full_name() or item.uploaded_by.username,
         "created_at": item.created_at,
     }
@@ -180,19 +180,19 @@ class LearningResourceListCreateView(APIView):
 
         signature = uploaded.read(16)
         uploaded.seek(0)
-        ole = b"\xd0\xcf\x11\xe0\xa1\xb1\x1a\xe1"
+        ole = b"\\xd0\\xcf\\x11\\xe0\\xa1\\xb1\\x1a\\xe1"
         signatures = {
             ".pdf": signature.startswith(b"%PDF-"),
-            ".jpg": signature.startswith(b"\xff\xd8\xff"),
-            ".jpeg": signature.startswith(b"\xff\xd8\xff"),
-            ".png": signature.startswith(b"\x89PNG\r\n\x1a\n"),
+            ".jpg": signature.startswith(b"\\xff\\xd8\\xff"),
+            ".jpeg": signature.startswith(b"\\xff\\xd8\\xff"),
+            ".png": signature.startswith(b"\\x89PNG\\r\\n\\x1a\\n"),
             ".mp4": b"ftyp" in signature[4:12],
             ".doc": signature.startswith(ole),
             ".ppt": signature.startswith(ole),
             ".xls": signature.startswith(ole),
-            ".docx": signature.startswith(b"PK\x03\x04"),
-            ".pptx": signature.startswith(b"PK\x03\x04"),
-            ".xlsx": signature.startswith(b"PK\x03\x04"),
+            ".docx": signature.startswith(b"PK\\x03\\x04"),
+            ".pptx": signature.startswith(b"PK\\x03\\x04"),
+            ".xlsx": signature.startswith(b"PK\\x03\\x04"),
         }
         if not signatures.get(suffix, False):
             return Response(
@@ -247,7 +247,7 @@ class LearningResourceListCreateView(APIView):
                 status=status.HTTP_400_BAD_REQUEST,
             )
 
-        safe_filename = Path(uploaded.name.replace("\\", "/")).name[:255]
+        safe_filename = Path(uploaded.name.replace("\\\\", "/")).name[:255]
         item = LearningResource.objects.create(
             school_id=user.school_id,
             title=title.strip()[:200],
