@@ -28,3 +28,15 @@ All endpoints require an authenticated session and the existing CSRF protection.
 No payment gateway has been connected yet. Do not mark an invoice paid based on a browser redirect, client request, screenshot or user-supplied transaction reference. A future provider integration must verify webhook signatures or query the provider server-to-server, enforce idempotency, match amount and currency to the invoice, and only then atomically record a successful payment and mark the invoice paid. Provider credentials must remain in backend environment secrets and must never use a `VITE_*` variable.
 
 The current phase does not yet enforce plan feature entitlements at each learning-resource or assessment endpoint, generate downloadable receipts, calculate taxes, prorate plan changes, or maintain the school partnership allocation ledger. These remain explicit follow-up work; do not represent them as implemented.
+
+
+## Entitlement enforcement and receipts
+
+- `GET /api/schools/billing/entitlements/` returns the signed-in user's own school's current plan, feature catalogue and learner limit.
+- Resource uploads require the `resources` feature when enforcement is enabled. Assessment question and assessment creation require `assessments`. Creating student accounts also requires an active/trial subscription and is blocked when the plan's `max_students` cap has been reached. The learner count is calculated server-side from the school's student accounts.
+- Set backend-only `BILLING_ENFORCEMENT_ENABLED=true` only after assigning plans to existing schools and validating their feature catalogues. It defaults to false to avoid unexpectedly blocking existing schools during rollout.
+- When enabled, a missing current active/trial subscription returns HTTP 402; a feature explicitly excluded by the plan returns HTTP 403. An empty feature list is treated as an unrestricted plan catalogue.
+- `GET /api/schools/billing/invoices/<id>/receipt/` returns a private, printable receipt only for a paid invoice with at least one successful payment record carrying a server-side verification timestamp. The page can be printed or saved as PDF by the user. It is not a substitute for a provider integration.
+- The receipt endpoint is school-scoped and sends `Cache-Control: private, no-store`.
+
+The entitlement switch is a backend setting, not a Vite variable. Do not put it, provider credentials, signing keys or webhook secrets in frontend environment variables.

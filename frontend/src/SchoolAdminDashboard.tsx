@@ -1,6 +1,7 @@
 import { FormEvent, useCallback, useEffect, useMemo, useState } from "react";
 import { apiFetch, readApiError } from "./api";
 import ResourceLibraryPanel from "./ResourceLibraryPanel";
+import BillingPanel from "./BillingPanel";
 import LearningAnalytics from "./LearningAnalytics";
 import LearningTutor from "./LearningTutor";
 import { BookOpen, GraduationCap, LogOut, RefreshCw, Search, ShieldCheck, UserPlus, Users } from "lucide-react";
@@ -105,6 +106,7 @@ export default function SchoolAdminDashboard({ user, onLogout }: { user: SchoolU
           {loading ? <tr><td colSpan={4} className="table-empty">Loading members…</td></tr> : visibleMembers.length === 0 ? <tr><td colSpan={4} className="table-empty">No members found.</td></tr> : visibleMembers.map(member => <tr key={member.id}><td><b>{[member.first_name, member.last_name].filter(Boolean).join(" ") || member.username}</b><small>@{member.username}</small></td><td>{member.email}</td><td><span className="status-pill">{member.role.replace("_", " ")}</span></td><td><span className={"status-pill " + (member.is_active ? "approved" : "suspended")}>{member.must_change_password ? "Password change required" : member.is_active ? "Active" : "Inactive"}</span></td></tr>)}
         </tbody></table></div>
       </section>
+      <BillingPanel />
       <LearningAnalytics role="school_admin" />
       <LearningTutor />
       <ResourceLibraryPanel />
