@@ -10,7 +10,7 @@
 - [x] Custom user model and role model.
 - [x] School registration with pending approval lifecycle.
 - [x] Platform administrator school approval, suspension and rejection.
-- [x] Token login, logout, current-user profile and password change.
+- [x] HttpOnly session login, logout, current-user profile and password change.
 - [x] School-scoped member creation and listing.
 - [x] Initial school membership isolation tests.
 - [x] Audit events for school lifecycle and member creation.
