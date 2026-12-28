@@ -21,6 +21,7 @@ class User(AbstractUser):
     mfa_enabled = models.BooleanField(default=False)
     mfa_secret_encrypted = models.TextField(blank=True, default="")
     mfa_pending_secret_encrypted = models.TextField(blank=True, default="")
+    mfa_pending_secret_created_at = models.DateTimeField(null=True, blank=True)
     mfa_recovery_codes = models.JSONField(blank=True, default=list)
 
     def save(self, *args, **kwargs):
