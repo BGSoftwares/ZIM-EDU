@@ -26,7 +26,7 @@ def _percentage(attempt):
 
 
 def _summary(rows):
-    percentages = [row["percentage"] for row in rows if row["percentage"] is not None]
+    percentages = [Decimal(row["percentage"]) for row in rows if row["percentage"] is not None]
     if not percentages:
         return {
             "attempts": len(rows), "learners": len({row["student_id"] for row in rows}),
