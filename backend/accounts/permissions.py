@@ -16,9 +16,7 @@ class IsAuthenticatedAndPasswordChanged(BasePermission):
         return bool(
             user and user.is_authenticated and user.is_active
             and not getattr(user, "must_change_password", False)
-            and not (getattr(settings, "ZIMEDU_REQUIRE_PLATFORM_ADMIN_MFA", False)
-                     and (getattr(user, "is_superuser", False) or getattr(user, "role", None) == "super_admin")
-                     and not getattr(user, "mfa_enabled", False))
+            and platform_mfa_satisfied(user)
         )
 
 class IsPlatformAdministrator(BasePermission):
