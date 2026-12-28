@@ -147,3 +147,6 @@ if os.getenv("DJANGO_TRUST_X_FORWARDED_PROTO", "false").lower() == "true":
 
 # Billing enforcement stays opt-in until subscriptions are assigned to existing schools.
 BILLING_ENFORCEMENT_ENABLED = os.getenv("BILLING_ENFORCEMENT_ENABLED", "false").lower() == "true"
+
+# Public payment destination; override in the deployment environment if it changes.
+ECOCASH_RECEIVER_NUMBER = os.getenv("ECOCASH_RECEIVER_NUMBER", "0784654328")

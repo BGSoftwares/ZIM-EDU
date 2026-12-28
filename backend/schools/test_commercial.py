@@ -186,6 +186,135 @@ class CommercialOperationsApiTests(TestCase):
         response = self.client.get(f"/api/schools/billing/invoices/{invoice.id}/receipt/")
         self.assertEqual(response.status_code, 403)
 
+
+    def test_school_admin_submits_ecocash_reference_without_marking_invoice_paid(self):
+        invoice = SchoolInvoice.objects.create(
+            school=self.school, number="ZEDU-EC-001", currency="USD",
+            subtotal=Decimal("25.00"), tax=Decimal("0.00"), total=Decimal("25.00"),
+            status=SchoolInvoice.Status.ISSUED,
+        )
+        self.client.force_authenticate(self.school_admin)
+        response = self.client.post(
+            f"/api/schools/billing/invoices/{invoice.id}/payments/",
+            {"provider_reference": "EC123456789"}, format="json",
+        )
+        self.assertEqual(response.status_code, 201)
+        invoice.refresh_from_db()
+        self.assertEqual(invoice.status, SchoolInvoice.Status.ISSUED)
+        payment = PaymentRecord.objects.get()
+        self.assertEqual(payment.status, PaymentRecord.Status.PENDING)
+        self.assertEqual(payment.amount, invoice.total)
+        self.assertEqual(payment.provider, "ecocash")
+
+    def test_platform_admin_verifies_ecocash_and_marks_invoice_paid(self):
+        invoice = SchoolInvoice.objects.create(
+            school=self.school, number="ZEDU-EC-002", currency="USD",
+            subtotal=Decimal("25.00"), tax=Decimal("0.00"), total=Decimal("25.00"),
+            status=SchoolInvoice.Status.ISSUED,
+        )
+        payment = PaymentRecord.objects.create(
+            invoice=invoice, provider="ecocash", provider_reference="EC987654321",
+            amount=invoice.total, currency=invoice.currency,
+        )
+        self.client.force_authenticate(self.platform_admin)
+        response = self.client.post(
+            f"/api/schools/billing/payments/{payment.id}/verify/",
+            {"decision": "verify"}, format="json",
+        )
+        self.assertEqual(response.status_code, 200)
+        payment.refresh_from_db()
+        invoice.refresh_from_db()
+        self.assertEqual(payment.status, PaymentRecord.Status.SUCCEEDED)
+        self.assertEqual(payment.verified_by, self.platform_admin)
+        self.assertEqual(invoice.status, SchoolInvoice.Status.PAID)
+        self.assertIsNotNone(invoice.paid_at)
+
+    def test_school_admin_cannot_verify_payment_or_submit_duplicate_reference(self):
+        invoice = SchoolInvoice.objects.create(
+            school=self.school, number="ZEDU-EC-003", currency="USD",
+            subtotal=Decimal("25.00"), tax=Decimal("0.00"), total=Decimal("25.00"),
+            status=SchoolInvoice.Status.ISSUED,
+        )
+        payment = PaymentRecord.objects.create(
+            invoice=invoice, provider="ecocash", provider_reference="EC111222333",
+            amount=invoice.total, currency=invoice.currency,
+        )
+        self.client.force_authenticate(self.school_admin)
+        forbidden = self.client.post(
+            f"/api/schools/billing/payments/{payment.id}/verify/",
+            {"decision": "verify"}, format="json",
+        )
+        self.assertEqual(forbidden.status_code, 403)
+        duplicate = self.client.post(
+            f"/api/schools/billing/invoices/{invoice.id}/payments/",
+            {"provider_reference": "EC111222333"}, format="json",
+        )
+        self.assertEqual(duplicate.status_code, 409)
+
+    def test_ecocash_instructions_return_configured_receiver_number(self):
+        self.client.force_authenticate(self.school_admin)
+        response = self.client.get("/api/schools/billing/ecocash/instructions/")
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.data["receiver_number"], "0784654328")
+
+
+    def test_only_one_pending_payment_can_be_submitted_for_an_invoice(self):
+        invoice = SchoolInvoice.objects.create(
+            school=self.school, number="ZEDU-EC-004", currency="USD",
+            subtotal=Decimal("25.00"), tax=Decimal("0.00"), total=Decimal("25.00"),
+            status=SchoolInvoice.Status.ISSUED,
+        )
+        PaymentRecord.objects.create(
+            invoice=invoice, provider="ecocash", provider_reference="EC444555666",
+            amount=invoice.total, currency=invoice.currency,
+        )
+        self.client.force_authenticate(self.school_admin)
+        response = self.client.post(
+            f"/api/schools/billing/invoices/{invoice.id}/payments/",
+            {"provider_reference": "EC777888999"}, format="json",
+        )
+        self.assertEqual(response.status_code, 409)
+
+    def test_rejected_payment_does_not_mark_invoice_paid(self):
+        invoice = SchoolInvoice.objects.create(
+            school=self.school, number="ZEDU-EC-005", currency="USD",
+            subtotal=Decimal("25.00"), tax=Decimal("0.00"), total=Decimal("25.00"),
+            status=SchoolInvoice.Status.ISSUED,
+        )
+        payment = PaymentRecord.objects.create(
+            invoice=invoice, provider="ecocash", provider_reference="EC000111222",
+            amount=invoice.total, currency=invoice.currency,
+        )
+        self.client.force_authenticate(self.platform_admin)
+        response = self.client.post(
+            f"/api/schools/billing/payments/{payment.id}/verify/",
+            {"decision": "reject"}, format="json",
+        )
+        self.assertEqual(response.status_code, 200)
+        payment.refresh_from_db()
+        invoice.refresh_from_db()
+        self.assertEqual(payment.status, PaymentRecord.Status.FAILED)
+        self.assertEqual(invoice.status, SchoolInvoice.Status.ISSUED)
+        self.assertIsNone(invoice.paid_at)
+
+
+    def test_platform_admin_can_list_pending_ecocash_payments_for_review(self):
+        invoice = SchoolInvoice.objects.create(
+            school=self.school, number="ZEDU-EC-QUEUE", currency="USD",
+            subtotal=Decimal("19.00"), tax=Decimal("0.00"), total=Decimal("19.00"),
+            status=SchoolInvoice.Status.ISSUED,
+        )
+        PaymentRecord.objects.create(
+            invoice=invoice, provider="ecocash", provider_reference="ECQ123456",
+            amount=invoice.total, currency=invoice.currency,
+        )
+        self.client.force_authenticate(self.platform_admin)
+        response = self.client.get("/api/schools/billing/payments/pending/")
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(len(response.data), 1)
+        self.assertEqual(response.data[0]["school_name"], self.school.name)
+        self.assertEqual(response.data[0]["provider_reference"], "ECQ123456")
+
     def test_platform_admin_cannot_assign_subscription_to_unapproved_school(self):
         pending = School.objects.create(
             name="Pending Billing School", slug="pending-billing-school",

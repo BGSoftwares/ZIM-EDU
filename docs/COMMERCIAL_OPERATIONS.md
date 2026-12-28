@@ -22,6 +22,10 @@ All endpoints require an authenticated session and the existing CSRF protection.
 | GET | `/api/schools/billing/invoices/` | School administrator sees own school; platform administrator supplies `?school=<id>` |
 | POST | `/api/schools/billing/invoices/` | Platform administrator issues an invoice |
 | GET | `/api/schools/billing/invoices/<id>/payments/` | Owning school administrator or platform administrator |
+| GET | `/api/schools/billing/ecocash/instructions/` | Approved school member; returns the configured recipient and steps |
+| POST | `/api/schools/billing/invoices/<id>/payments/` | Owning school administrator submits a transaction reference |
+| GET | `/api/schools/billing/payments/pending/` | Platform administrator payment review queue |
+| POST | `/api/schools/billing/payments/<id>/verify/` | Platform administrator verifies or rejects a submitted payment |
 
 ## Payment and accounting safety
 
@@ -40,3 +44,12 @@ The current phase does not yet enforce plan feature entitlements at each learnin
 - The receipt endpoint is school-scoped and sends `Cache-Control: private, no-store`.
 
 The entitlement switch is a backend setting, not a Vite variable. Do not put it, provider credentials, signing keys or webhook secrets in frontend environment variables.
+
+
+## EcoCash manual payments
+
+- ZIM EDU displays the configured EcoCash recipient number `0784654328` through an authenticated backend endpoint. The number is a public payment destination, not a credential. Override it using the backend environment variable `ECOCASH_RECEIVER_NUMBER` if the receiving line changes.
+- School administrators can submit the EcoCash transaction reference against an issued invoice. The server derives the amount and currency from the invoice; the browser cannot set a payment amount or mark an invoice paid.
+- A submission remains pending. A platform administrator must compare the reference against the EcoCash account statement and then use the platform dashboard payment-verification queue or protected verification endpoint. Verification records the reviewing administrator and timestamp and marks the invoice paid atomically.
+- A submitted SMS/reference alone is not proof of cleared funds. Do not issue a receipt or activate a paid subscription before manual verification.
+- This is a manual transfer workflow, not an EcoCash API integration. Do not describe it as automatic confirmation.
