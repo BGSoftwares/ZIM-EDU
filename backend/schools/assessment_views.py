@@ -3,13 +3,13 @@ from decimal import Decimal
 
 from django.db import transaction
 from django.db.models import Q, Sum
-from django.utils import timezone
+from django.utils import timezone, dateparse
 from rest_framework import status
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from accounts.permissions import IsApprovedSchoolMember
-from .academic_models import Enrollment, ParentStudentLink, TeacherAllocation
+from .academic_models import Enrollment, ParentStudentLink, TeacherAllocation, Subject
 from .assessment_models import Assessment, AssessmentAttempt, AssessmentItem, AssessmentQuestion, AssessmentResponse
 
 
@@ -99,7 +99,7 @@ class AssessmentQuestionListCreateView(APIView):
         if user.role not in ("teacher", "school_admin"):
             return Response({"detail": "Teacher or school administrator access is required."}, status=403)
         subject_id = request.data.get("subject")
-        subject = __import__("schools.academic_models", fromlist=["Subject"]).Subject.objects.filter(
+        subject = Subject.objects.filter(
             id=subject_id, school_id=user.school_id
         ).first()
         if not subject:
@@ -121,7 +121,7 @@ class AssessmentQuestionListCreateView(APIView):
         if not str(request.data.get("prompt", "")).strip():
             return Response({"prompt": "Question text is required."}, status=400)
         if qtype == AssessmentQuestion.Type.MULTIPLE_CHOICE:
-            if not isinstance(options, list) or len(options) < 2 or not correct.isdigit() or int(correct) >= len(options):
+            if not isinstance(options, list) or len(options) < 2 or len(options) > 8 or any(not isinstance(option, str) or not option.strip() for option in options) or not correct.isdigit() or int(correct) >= len(options):
                 return Response({"options": "Provide at least two options and a valid correct option index."}, status=400)
         try:
             marks = int(request.data.get("default_marks", 1))
@@ -129,13 +129,16 @@ class AssessmentQuestionListCreateView(APIView):
                 raise ValueError
         except (TypeError, ValueError):
             return Response({"default_marks": "Marks must be between 1 and 1000."}, status=400)
+        difficulty = request.data.get("difficulty", "standard")
+        if difficulty not in AssessmentQuestion.Difficulty.values:
+            return Response({"difficulty": "Choose foundation, standard or advanced."}, status=400)
         question = AssessmentQuestion.objects.create(
             school=user.school, subject=subject, topic=topic, created_by=user, question_type=qtype,
             prompt=str(request.data["prompt"]).strip(), options=options if qtype == "mcq" else [],
             correct_option=correct if qtype == "mcq" else "",
             answer_key=str(request.data.get("answer_key", "")),
             explanation=str(request.data.get("explanation", "")), default_marks=marks,
-            difficulty=request.data.get("difficulty", "standard"),
+            difficulty=difficulty,
         )
         return Response(_question_data(question, include_key=True), status=201)
 
@@ -170,16 +173,42 @@ class AssessmentListCreateView(APIView):
             return Response({"detail": "Choose a valid subject, grade, class and academic year from your school."}, status=400)
         if group.grade_id != grade.id or group.academic_year_id != year.id:
             return Response({"class_group": "The selected class must match the selected grade and academic year."}, status=400)
+        if subject.curriculum_id != grade.level.curriculum_id:
+            return Response({"subject": "The subject curriculum must match the selected grade curriculum."}, status=400)
         if _teacher(user) and not _teacher_has_allocation(user, subject.id, group.id):
             return Response({"detail": "You can only create assessments for your allocated subject and class."}, status=403)
         question_ids = request.data.get("question_ids")
-        if not isinstance(question_ids, list) or not question_ids:
-            return Response({"question_ids": "Add at least one question to the assessment."}, status=400)
+        if not isinstance(question_ids, list) or not question_ids or not all(str(value).isdigit() for value in question_ids):
+            return Response({"question_ids": "Add at least one valid question identifier."}, status=400)
+        if len(set(map(str, question_ids))) != len(question_ids):
+            return Response({"question_ids": "A question can only be added once to an assessment."}, status=400)
         questions = list(AssessmentQuestion.objects.filter(
             id__in=question_ids, school_id=user.school_id, subject=subject, is_active=True
         ))
         if len(questions) != len(set(question_ids)):
             return Response({"question_ids": "Every question must be active, belong to this school and match the assessment subject."}, status=400)
+        assessment_type = request.data.get("assessment_type", "test")
+        if assessment_type not in Assessment.Type.values:
+            return Response({"assessment_type": "Choose practice, quiz, test or exam."}, status=400)
+        title = str(request.data.get("title", "")).strip()
+        if not title:
+            return Response({"title": "Assessment title is required."}, status=400)
+        opens_at = request.data.get("opens_at") or None
+        closes_at = request.data.get("closes_at") or None
+        if opens_at:
+            opens_at = dateparse.parse_datetime(str(opens_at))
+            if opens_at is None:
+                return Response({"opens_at": "Enter a valid date and time."}, status=400)
+            if timezone.is_naive(opens_at):
+                opens_at = timezone.make_aware(opens_at)
+        if closes_at:
+            closes_at = dateparse.parse_datetime(str(closes_at))
+            if closes_at is None:
+                return Response({"closes_at": "Enter a valid date and time."}, status=400)
+            if timezone.is_naive(closes_at):
+                closes_at = timezone.make_aware(closes_at)
+        if opens_at and closes_at and closes_at <= opens_at:
+            return Response({"closes_at": "Closing time must be after opening time."}, status=400)
         try:
             duration = int(request.data.get("duration_minutes", 60))
             if duration < 1 or duration > 600:
@@ -187,15 +216,12 @@ class AssessmentListCreateView(APIView):
         except (TypeError, ValueError):
             return Response({"duration_minutes": "Duration must be between 1 and 600 minutes."}, status=400)
         assessment = Assessment.objects.create(
-            school=user.school, created_by=user, title=str(request.data.get("title", "")).strip(),
+            school=user.school, created_by=user, title=title,
             instructions=str(request.data.get("instructions", "")),
-            assessment_type=request.data.get("assessment_type", "test"), subject=subject, grade=grade,
+            assessment_type=assessment_type, subject=subject, grade=grade,
             class_group=group, academic_year=year, duration_minutes=duration,
-            opens_at=request.data.get("opens_at") or None, closes_at=request.data.get("closes_at") or None,
+            opens_at=opens_at, closes_at=closes_at,
         )
-        if not assessment.title:
-            assessment.delete()
-            return Response({"title": "Assessment title is required."}, status=400)
         for sequence, question in enumerate(questions, start=1):
             AssessmentItem.objects.create(assessment=assessment, question=question, sequence=sequence,
                                           marks=question.default_marks)
