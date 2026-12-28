@@ -106,8 +106,9 @@ class SubscriptionNotificationTests(TestCase):
         self.assertEqual(self.client.get("/api/schools/billing/notifications/").status_code, 403)
 
     def test_expired_subscription_generates_expiry_notice(self):
+        self.subscription.starts_at = timezone.now() - timedelta(days=40)
         self.subscription.ends_at = timezone.now() - timedelta(days=1)
-        self.subscription.save(update_fields=["ends_at"])
+        self.subscription.save(update_fields=["starts_at", "ends_at"])
         call_command("send_subscription_notifications")
         notification = BillingNotification.objects.get(user=self.admin)
         self.assertEqual(notification.event_type, BillingNotification.EventType.SUBSCRIPTION_EXPIRED)
