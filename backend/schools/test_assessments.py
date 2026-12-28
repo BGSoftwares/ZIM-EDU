@@ -193,3 +193,58 @@ class AssessmentApiTests(TestCase):
         self.client.force_authenticate(foreign_student)
         response = self.client.post(f"/api/schools/assessments/{assessment_id}/attempts/", {}, format="json")
         self.assertEqual(response.status_code, 404)
+
+    def test_analytics_are_scoped_and_calculate_pass_rates_for_each_role(self):
+        assessment_id = self.create_assessment()
+        self.publish(assessment_id)
+        self.client.force_authenticate(self.student)
+        started = self.client.post(f"/api/schools/assessments/{assessment_id}/attempts/", {}, format="json")
+        attempt_id = started.data["id"]
+        item_id = started.data["assessment"]["questions"][0]["id"]
+        saved = self.client.post(
+            f"/api/schools/assessments/attempts/{attempt_id}/responses/",
+            {"item_id": item_id, "selected_option": "1"}, format="json",
+        )
+        self.assertEqual(saved.status_code, 200, saved.data)
+        submitted = self.client.post(f"/api/schools/assessments/attempts/{attempt_id}/submit/", {}, format="json")
+        self.assertEqual(submitted.status_code, 200, submitted.data)
+
+        self.client.force_authenticate(self.teacher)
+        teacher_data = self.client.get("/api/schools/assessments/analytics/")
+        self.assertEqual(teacher_data.status_code, 200, teacher_data.data)
+        self.assertEqual(teacher_data.data["summary"]["attempts"], 1)
+        self.assertEqual(teacher_data.data["summary"]["pass_rate"], "100.00")
+        self.assertEqual(teacher_data.data["subjects"][0]["name"], "Mathematics")
+        self.assertEqual(teacher_data.data["learners"][0]["student_id"], self.student.id)
+
+        self.client.force_authenticate(self.student)
+        student_data = self.client.get("/api/schools/assessments/analytics/")
+        self.assertEqual(student_data.status_code, 200, student_data.data)
+        self.assertEqual(student_data.data["summary"]["average_percentage"], "100.00")
+        self.assertEqual(student_data.data["learners"], [])
+
+        self.client.force_authenticate(self.parent)
+        parent_data = self.client.get("/api/schools/assessments/analytics/")
+        self.assertEqual(parent_data.status_code, 200, parent_data.data)
+        self.assertEqual(parent_data.data["summary"]["attempts"], 1)
+        self.assertEqual(parent_data.data["recent_results"][0]["student_id"], self.student.id)
+
+        foreign_student = User.objects.create_user(
+            username="analyticsforeign", email="analyticsforeign@student.test",
+            password="Strong-student-pass-123", role=User.Role.STUDENT, school=self.other_school,
+        )
+        self.client.force_authenticate(foreign_student)
+        foreign_data = self.client.get("/api/schools/assessments/analytics/")
+        self.assertEqual(foreign_data.status_code, 200, foreign_data.data)
+        self.assertEqual(foreign_data.data["summary"]["attempts"], 0)
+
+    def test_analytics_reject_invalid_filters_and_hide_unallocated_classes(self):
+        self.client.force_authenticate(self.teacher)
+        invalid = self.client.get("/api/schools/assessments/analytics/?class_group=not-a-number")
+        self.assertEqual(invalid.status_code, 400)
+        foreign_class = ClassGroup.objects.create(
+            school=self.school, academic_year=self.year, grade=self.grade, name="Unallocated Form 4",
+        )
+        filtered = self.client.get(f"/api/schools/assessments/analytics/?class_group={foreign_class.id}")
+        self.assertEqual(filtered.status_code, 200)
+        self.assertEqual(filtered.data["summary"]["attempts"], 0)

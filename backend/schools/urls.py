@@ -2,6 +2,7 @@ from django.urls import include, path
 from rest_framework.routers import DefaultRouter
 from .views import SchoolRegistrationView, PlatformSchoolListView, PlatformSchoolApprovalView, SchoolMembersView
 from .resource_views import LearningResourceListCreateView, LearningResourceReviewView, LearningResourceDownloadView
+from .analytics_views import LearningAnalyticsView
 from .assessment_views import (AssessmentQuestionListCreateView, AssessmentListCreateView, AssessmentPublishView, AssessmentAttemptListCreateView, AssessmentResponseView, AssessmentSubmitView, AssessmentMarkView, AssessmentAttemptDetailView, AssessmentResultsView)
 from .academic_views import (
     TeacherOverviewView, StudentOverviewView, ParentOverviewView,
@@ -35,6 +36,7 @@ urlpatterns = [
     path("assessments/questions/", AssessmentQuestionListCreateView.as_view(), name="assessment-questions"),
     path("assessments/", AssessmentListCreateView.as_view(), name="assessments"),
     path("assessments/results/", AssessmentResultsView.as_view(), name="assessment-results"),
+    path("assessments/analytics/", LearningAnalyticsView.as_view(), name="learning-analytics"),
     path("assessments/<int:assessment_id>/publish/", AssessmentPublishView.as_view(), name="assessment-publish"),
     path("assessments/<int:assessment_id>/attempts/", AssessmentAttemptListCreateView.as_view(), name="assessment-attempts"),
     path("assessments/attempts/<int:attempt_id>/", AssessmentAttemptDetailView.as_view(), name="assessment-attempt-detail"),
