@@ -77,6 +77,7 @@ urlpatterns = [
     path("academic/timetable/", TimetableView.as_view(), name="academic-timetable"),
     path("academic/attendance/", AttendanceView.as_view(), name="academic-attendance"),
     path("academic/enrolments/transition/", LearnerTransitionView.as_view(), name="academic-learner-transition"),
+    path("academic/enrolments/progression/", LearnerProgressionView.as_view(), name="academic-learner-progression"),
     path("academic/teacher-overview/", TeacherOverviewView.as_view(), name="teacher-overview"),
     path("academic/student-overview/", StudentOverviewView.as_view(), name="student-overview"),
     path("academic/parent-overview/", ParentOverviewView.as_view(), name="parent-overview"),
