@@ -15,6 +15,7 @@ from .accounting_views import SchoolCashbookView, SchoolCashbookExportView
 from .report_views import ReportCardListView, ReportCardGenerateView, ReportCardSubjectResultView, ReportCardCommentView, ReportCardPublishView, ReportCardDetailView
 from .grading_views import GradingScaleView, AcademicPerformanceAnalyticsView, ReportCardPrintView
 from .fee_views import FeeScheduleView, FeeInvoiceView, LearnerFeePaymentView, FeePaymentReviewView, FeeReportView, LearnerFeeReceiptView
+from .phase23_views import AssessmentWeightConfigurationView, WeightedAssessmentAggregationView, TranscriptSignatureView
 from .assessment_views import (AssessmentQuestionListCreateView, AssessmentListCreateView, AssessmentPublishView, AssessmentAttemptListCreateView, AssessmentResponseView, AssessmentSubmitView, AssessmentMarkView, AssessmentAttemptDetailView, AssessmentResultsView)
 from .academic_views import (
     TeacherOverviewView, StudentOverviewView, ParentOverviewView,
@@ -83,6 +84,10 @@ urlpatterns = [
     path("report-cards/", ReportCardListView.as_view(), name="report-cards"),
     path("report-cards/generate/", ReportCardGenerateView.as_view(), name="report-cards-generate"),
     path("report-cards/subject-results/", ReportCardSubjectResultView.as_view(), name="report-card-subject-results"),
+    path("report-cards/assessment-weights/", AssessmentWeightConfigurationView.as_view(), name="report-card-assessment-weights"),
+    path("report-cards/aggregate-assessments/", WeightedAssessmentAggregationView.as_view(), name="report-card-aggregate-assessments"),
+    path("report-cards/<int:report_card_id>/sign/", TranscriptSignatureView.as_view(), name="report-card-sign-transcript"),
+    path("report-cards/<int:report_card_id>/signature/", TranscriptSignatureView.as_view(), name="report-card-verify-transcript"),
     path("report-cards/<int:report_card_id>/print/", ReportCardPrintView.as_view(), name="report-card-print"),
     path("report-cards/<int:report_card_id>/comments/", ReportCardCommentView.as_view(), name="report-card-comments"),
     path("report-cards/<int:report_card_id>/publish/", ReportCardPublishView.as_view(), name="report-card-publish"),
