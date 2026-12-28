@@ -44,7 +44,7 @@ class LearningResource(models.Model):
     reviewed_by = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL, related_name="reviewed_learning_resources")
     reviewed_at = models.DateTimeField(null=True, blank=True)
     review_note = models.CharField(max_length=500, blank=True)
-    download_count = models.PositiveIntegerField(default=0)
+    download_count = models.PositiveIntegerField(default=0)\n    tutor_index_status = models.CharField(max_length=16, default="not_indexed", db_index=True)\n    tutor_index_error = models.CharField(max_length=240, blank=True)\n    tutor_indexed_at = models.DateTimeField(null=True, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 
