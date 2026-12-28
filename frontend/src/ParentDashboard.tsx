@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useState } from "react";
 import { GraduationCap, LogOut, RefreshCw, ShieldCheck, Users } from "lucide-react";
 import { apiFetch, readApiError } from "./api";
-import ResourceCatalog from "./ResourceCatalog";\nimport FamilyAssessmentResults from "./FamilyAssessmentResults";
+import ResourceCatalog from "./ResourceCatalog";
+import FamilyAssessmentResults from "./FamilyAssessmentResults";
 
 type ParentUser = { username: string; first_name?: string; last_name?: string; school_name?: string };
 type ChildClass = { class_name: string; grade: string; education_level: string; academic_year: string; subjects: string[] };
