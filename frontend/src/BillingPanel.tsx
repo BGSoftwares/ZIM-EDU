@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { apiFetch, readApiError } from "./api";
 import { CreditCard, FileText, RefreshCw, ShieldCheck, Smartphone } from "lucide-react";
+import SchoolRevenueAllocations from "./SchoolRevenueAllocations";
 
 type Entitlements = {
   enforcement_enabled: boolean;
@@ -107,7 +108,7 @@ export default function BillingPanel() {
     }
   }
 
-  return <section className="admin-panel billing-panel">
+  return <><section className="admin-panel billing-panel">
     <div className="panel-heading">
       <div><span className="eyebrow">SUBSCRIPTION & FINANCE</span><h2>Billing overview</h2><p>Review your school's subscription and pay invoices using EcoCash.</p></div>
       <button className="admin-refresh" onClick={() => void load()} disabled={loading}><RefreshCw size={16}/> Refresh</button>
@@ -155,5 +156,5 @@ export default function BillingPanel() {
       </table></div>
       <p className="billing-footnote">Submitting a transaction reference does not automatically confirm payment. ZIM EDU will verify the EcoCash transaction before marking the invoice paid or issuing a receipt.</p>
     </>}
-  </section>;
+  </section><SchoolRevenueAllocations /></>;
 }
