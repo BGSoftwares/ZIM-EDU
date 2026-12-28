@@ -1,3 +1,4 @@
+from django.conf import settings
 from django.contrib.auth import login, logout, update_session_auth_hash, get_user_model
 from django.core import signing
 from django.core.exceptions import ValidationError
@@ -14,7 +15,9 @@ from .email_verification import (
     EMAIL_VERIFICATION_SALT,
     send_verification_email,
 )
-from .throttles import LoginRateThrottle, PasswordResetRateThrottle
+from .throttles import LoginRateThrottle, PasswordResetRateThrottle, MfaChallengeRateThrottle, MfaRateThrottle
+from .mfa import decrypt_totp_secret, encrypt_totp_secret, generate_recovery_codes, verify_recovery_code, verify_totp
+import pyotp
 
 User = get_user_model()
 
@@ -29,10 +32,133 @@ class LoginView(APIView):
         serializer = LoginSerializer(data=request.data, context={"request": request})
         serializer.is_valid(raise_exception=True)
         user = serializer.validated_data["user"]
+        if user.mfa_enabled:
+            challenge = signing.dumps(
+                {"user_id": user.pk, "password_hash": user.password},
+                salt="zimedu.accounts.mfa-login",
+                compress=True,
+            )
+            return Response({"mfa_required": True, "challenge_token": challenge})
         login(request, user)
         request.session.cycle_key()
         record_audit_event(action="auth.login", actor=user, school=user.school, target=user, request=request)
         return Response({"user": UserProfileSerializer(user).data})
+
+
+
+class MfaChallengeView(APIView):
+    permission_classes = [permissions.AllowAny]
+    authentication_classes = []
+    throttle_classes = [MfaChallengeRateThrottle]
+
+    @method_decorator(csrf_protect)
+    def post(self, request):
+        challenge_token = request.data.get("challenge_token", "")
+        code = request.data.get("code", "")
+        if not isinstance(challenge_token, str) or not challenge_token:
+            return Response({"detail": "The MFA challenge is invalid or expired."}, status=status.HTTP_400_BAD_REQUEST)
+        try:
+            payload = signing.loads(challenge_token, salt="zimedu.accounts.mfa-login", max_age=300)
+            user = User.objects.get(pk=payload.get("user_id"), password=payload.get("password_hash"))
+        except (signing.BadSignature, signing.SignatureExpired, TypeError, ValueError, OverflowError, User.DoesNotExist, AttributeError):
+            return Response({"detail": "The MFA challenge is invalid or expired."}, status=status.HTTP_400_BAD_REQUEST)
+
+        if not user.is_active or not user.email_verified or not user.mfa_enabled:
+            return Response({"detail": "The MFA challenge is invalid or expired."}, status=status.HTTP_400_BAD_REQUEST)
+        if not (user.is_superuser or user.role == User.Role.SUPER_ADMIN):
+            if not user.school or user.school.status != "approved":
+                return Response({"detail": "This account or school is not active."}, status=status.HTTP_400_BAD_REQUEST)
+
+        if not verify_totp(user, code) and not verify_recovery_code(user, code):
+            return Response({"detail": "The authenticator code or recovery code is incorrect."}, status=status.HTTP_400_BAD_REQUEST)
+
+        login(request, user)
+        request.session.cycle_key()
+        record_audit_event(action="auth.login_mfa", actor=user, school=user.school, target=user, request=request)
+        return Response({"user": UserProfileSerializer(user).data})
+
+
+class MfaStatusView(APIView):
+    permission_classes = [permissions.IsAuthenticated]
+
+    def get(self, request):
+        return Response({"enabled": request.user.mfa_enabled})
+
+
+class MfaSetupView(APIView):
+    permission_classes = [permissions.IsAuthenticated]
+    throttle_classes = [MfaRateThrottle]
+
+    def post(self, request):
+        user = request.user
+        if user.mfa_enabled:
+            return Response({"detail": "Multi-factor authentication is already enabled."}, status=status.HTTP_400_BAD_REQUEST)
+        secret = pyotp.random_base32()
+        user.mfa_pending_secret_encrypted = encrypt_totp_secret(secret)
+        user.save(update_fields=["mfa_pending_secret_encrypted"])
+        uri = pyotp.TOTP(secret).provisioning_uri(
+            name=user.email,
+            issuer_name="ZIM EDU",
+        )
+        return Response({
+            "secret": secret,
+            "otpauth_uri": uri,
+            "detail": "Add this account to your authenticator app, then enter the six-digit code to confirm setup.",
+        })
+
+
+class MfaEnableView(APIView):
+    permission_classes = [permissions.IsAuthenticated]
+    throttle_classes = [MfaRateThrottle]
+
+    def post(self, request):
+        user = request.user
+        if user.mfa_enabled or not user.mfa_pending_secret_encrypted:
+            return Response({"detail": "Start MFA setup before confirming it."}, status=status.HTTP_400_BAD_REQUEST)
+        try:
+            secret = decrypt_totp_secret(user.mfa_pending_secret_encrypted)
+        except (ValueError, TypeError):
+            user.mfa_pending_secret_encrypted = ""
+            user.save(update_fields=["mfa_pending_secret_encrypted"])
+            return Response({"detail": "MFA setup expired. Please start again."}, status=status.HTTP_400_BAD_REQUEST)
+        code = request.data.get("code", "")
+        if not isinstance(code, str) or not code.isdigit() or len(code) != 6 or not pyotp.TOTP(secret).verify(code, valid_window=1):
+            return Response({"detail": "The authenticator code is incorrect."}, status=status.HTTP_400_BAD_REQUEST)
+
+        recovery_codes, recovery_hashes = generate_recovery_codes()
+        user.mfa_secret_encrypted = user.mfa_pending_secret_encrypted
+        user.mfa_pending_secret_encrypted = ""
+        user.mfa_recovery_codes = recovery_hashes
+        user.mfa_enabled = True
+        user.save(update_fields=["mfa_secret_encrypted", "mfa_pending_secret_encrypted", "mfa_recovery_codes", "mfa_enabled"])
+        record_audit_event(action="auth.mfa_enabled", actor=user, school=user.school, target=user, request=request)
+        return Response({
+            "detail": "Multi-factor authentication is now enabled. Save these recovery codes somewhere safe; they are shown only once.",
+            "recovery_codes": recovery_codes,
+        })
+
+
+class MfaDisableView(APIView):
+    permission_classes = [permissions.IsAuthenticated]
+    throttle_classes = [MfaRateThrottle]
+
+    def post(self, request):
+        user = request.user
+        password = request.data.get("password", "")
+        code = request.data.get("code", "")
+        if not user.mfa_enabled:
+            return Response({"detail": "Multi-factor authentication is not enabled."}, status=status.HTTP_400_BAD_REQUEST)
+        if not isinstance(password, str) or not user.check_password(password):
+            return Response({"detail": "Your current password is incorrect."}, status=status.HTTP_400_BAD_REQUEST)
+        if not verify_totp(user, code) and not verify_recovery_code(user, code):
+            return Response({"detail": "The authenticator code or recovery code is incorrect."}, status=status.HTTP_400_BAD_REQUEST)
+        user.mfa_enabled = False
+        user.mfa_secret_encrypted = ""
+        user.mfa_pending_secret_encrypted = ""
+        user.mfa_recovery_codes = []
+        user.save(update_fields=["mfa_enabled", "mfa_secret_encrypted", "mfa_pending_secret_encrypted", "mfa_recovery_codes"])
+        record_audit_event(action="auth.mfa_disabled", actor=user, school=user.school, target=user, request=request)
+        return Response({"detail": "Multi-factor authentication has been disabled."})
 
 
 class LogoutView(APIView):
