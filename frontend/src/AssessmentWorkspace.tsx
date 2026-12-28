@@ -107,7 +107,7 @@ export default function AssessmentWorkspace({ role }: { role: Role }) {
     try {
       const response = await apiFetch(`/schools/assessments/${id}/attempts/`, { method: "POST", body: JSON.stringify({}) });
       if (!response.ok) throw new Error(await readApiError(response, "Unable to start assessment."));
-      const data = await response.json(); setActiveAttempt(data); setAnswers({});
+      const data = await response.json(); setActiveAttempt(data); setAnswers(Object.fromEntries((data.responses || []).map((item: any) => [item.item_id, { answer_text: item.answer_text, selected_option: item.selected_option }])));
     } catch (e) { setError(e instanceof Error ? e.message : "Unable to start assessment."); }
     finally { setBusy(false); }
   };
