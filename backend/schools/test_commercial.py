@@ -1,11 +1,12 @@
 from decimal import Decimal
+from django.utils import timezone
 
 from django.contrib.auth import get_user_model
-from django.test import TestCase
+from django.test import TestCase, override_settings
 from rest_framework.test import APIClient
 
 from schools.models import School
-from schools.commercial_models import SubscriptionPlan, SchoolSubscription, SchoolInvoice
+from schools.commercial_models import SubscriptionPlan, SchoolSubscription, SchoolInvoice, PaymentRecord
 
 User = get_user_model()
 
@@ -91,6 +92,63 @@ class CommercialOperationsApiTests(TestCase):
         }, format="json")
         self.assertEqual(response.status_code, 403)
         self.assertEqual(SchoolInvoice.objects.count(), 0)
+
+
+    @override_settings(BILLING_ENFORCEMENT_ENABLED=True)
+    def test_entitlements_report_subscription_required_when_enforcement_is_enabled(self):
+        self.client.force_authenticate(self.school_admin)
+        response = self.client.get("/api/schools/billing/entitlements/")
+        self.assertEqual(response.status_code, 200)
+        self.assertTrue(response.data["enforcement_enabled"])
+        self.assertEqual(response.data["subscription_status"], "required")
+
+    @override_settings(BILLING_ENFORCEMENT_ENABLED=True)
+    def test_resource_and_assessment_creation_require_an_entitled_subscription(self):
+        self.client.force_authenticate(self.school_admin)
+        response = self.client.post("/api/schools/resources/", {}, format="multipart")
+        self.assertEqual(response.status_code, 402)
+        self.assertEqual(response.data["code"], "subscription_required")
+
+    @override_settings(BILLING_ENFORCEMENT_ENABLED=True)
+    def test_feature_not_in_plan_is_blocked(self):
+        self.plan.features = ["resources"]
+        self.plan.save(update_fields=["features"])
+        SchoolSubscription.objects.create(
+            school=self.school, plan=self.plan, status=SchoolSubscription.Status.ACTIVE,
+        )
+        self.client.force_authenticate(self.school_admin)
+        response = self.client.post("/api/schools/assessments/", {}, format="json")
+        self.assertEqual(response.status_code, 403)
+        self.assertEqual(response.data["code"], "feature_not_in_plan")
+
+    def test_receipt_requires_paid_invoice_and_verified_payment(self):
+        invoice = SchoolInvoice.objects.create(
+            school=self.school, number="ZEDU-RECEIPT-001", currency="USD",
+            subtotal=Decimal("15.00"), tax=Decimal("0.00"), total=Decimal("15.00"),
+            status=SchoolInvoice.Status.PAID,
+        )
+        self.client.force_authenticate(self.school_admin)
+        response = self.client.get(f"/api/schools/billing/invoices/{invoice.id}/receipt/")
+        self.assertEqual(response.status_code, 409)
+        PaymentRecord.objects.create(
+            invoice=invoice, provider="test-provider", provider_reference="verified-ref-001",
+            amount=Decimal("15.00"), currency="USD", status=PaymentRecord.Status.SUCCEEDED,
+            verified_at=timezone.now(),
+        )
+        response = self.client.get(f"/api/schools/billing/invoices/{invoice.id}/receipt/")
+        self.assertEqual(response.status_code, 200)
+        self.assertIn("Official payment receipt", response.content.decode())
+        self.assertEqual(response["Cache-Control"], "private, no-store")
+
+    def test_receipt_cannot_be_viewed_by_another_school(self):
+        invoice = SchoolInvoice.objects.create(
+            school=self.other_school, number="ZEDU-RECEIPT-002", currency="USD",
+            subtotal=Decimal("15.00"), tax=Decimal("0.00"), total=Decimal("15.00"),
+            status=SchoolInvoice.Status.PAID,
+        )
+        self.client.force_authenticate(self.school_admin)
+        response = self.client.get(f"/api/schools/billing/invoices/{invoice.id}/receipt/")
+        self.assertEqual(response.status_code, 404)
 
     def test_platform_admin_cannot_assign_subscription_to_unapproved_school(self):
         pending = School.objects.create(
