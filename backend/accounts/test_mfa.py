@@ -72,6 +72,10 @@ class MfaApiTests(TestCase):
         self.assertEqual(first.status_code, 200)
         self.user.refresh_from_db()
         self.assertEqual(self.user.mfa_recovery_codes, [])
+        replay = self.client.post("/api/auth/mfa/challenge/", {
+            "challenge_token": challenge, "code": "AB12CD34EF",
+        }, format="json")
+        self.assertEqual(replay.status_code, 400)
 
     def test_setup_requires_authenticated_user_and_confirm_enables_mfa(self):
         self.assertEqual(self.client.post("/api/auth/mfa/setup/", {}, format="json").status_code, 403)
@@ -87,6 +91,24 @@ class MfaApiTests(TestCase):
         self.assertTrue(self.user.mfa_enabled)
         self.assertEqual(len(confirm.data["recovery_codes"]), 10)
         self.assertNotIn("mfa_secret_encrypted", confirm.data)
+
+    def test_disable_requires_password_and_second_factor(self):
+        secret = pyotp.random_base32()
+        self.user.mfa_enabled = True
+        self.user.mfa_secret_encrypted = encrypt_totp_secret(secret)
+        self.user.save(update_fields=["mfa_enabled", "mfa_secret_encrypted"])
+        self.client.force_login(self.user)
+        denied = self.client.post("/api/auth/mfa/disable/", {
+            "password": "wrong-password", "code": pyotp.TOTP(secret).now(),
+        }, format="json")
+        self.assertEqual(denied.status_code, 400)
+        allowed = self.client.post("/api/auth/mfa/disable/", {
+            "password": "Strong-mfa-pass-123", "code": pyotp.TOTP(secret).now(),
+        }, format="json")
+        self.assertEqual(allowed.status_code, 200)
+        self.user.refresh_from_db()
+        self.assertFalse(self.user.mfa_enabled)
+        self.assertEqual(self.user.mfa_secret_encrypted, "")
 
     def test_invalid_challenge_is_rejected(self):
         response = self.client.post("/api/auth/mfa/challenge/", {
