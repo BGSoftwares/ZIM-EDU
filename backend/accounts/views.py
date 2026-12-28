@@ -12,7 +12,8 @@ from django.utils import timezone
 from django.utils.decorators import method_decorator
 from django.views.decorators.csrf import csrf_protect
 from rest_framework import permissions, status
-from rest_framework.response import Response\nfrom rest_framework.exceptions import ValidationError
+from rest_framework.response import Response
+from rest_framework.exceptions import ValidationError as DRFValidationError
 from rest_framework.views import APIView
 
 from .serializers import LoginSerializer, ChangePasswordSerializer, UserProfileSerializer
@@ -38,7 +39,11 @@ class LoginView(APIView):
 
     def post(self, request):
         serializer = LoginSerializer(data=request.data, context={"request": request})
-        serializer.is_valid(raise_exception=True)
+        try:
+            serializer.is_valid(raise_exception=True)
+        except DRFValidationError:
+            record_audit_event(action="auth.login_failed", metadata={"failure": "invalid_credentials"}, request=request)
+            raise
         user = serializer.validated_data["user"]
         if user.mfa_enabled:
             password_fingerprint = hmac.new(
@@ -307,10 +312,16 @@ class PasswordResetRequestView(APIView):
             token = default_token_generator.make_token(user)
             reset_url = f"{settings.FRONTEND_BASE_URL}/#password_reset=1&uid={uid}&token={token}"
             message = (
-                f"Hello {user.first_name or user.username},\n\n"
+                f"Hello {user.first_name or user.username},
+
+"
                 f"Use the secure link below to reset your ZIM EDU password. "
-                f"The link expires after {settings.PASSWORD_RESET_TIMEOUT // 3600} hours.\n\n"
-                f"{reset_url}\n\nIf you did not request this change, ignore this email."
+                f"The link expires after {settings.PASSWORD_RESET_TIMEOUT // 3600} hours.
+
+"
+                f"{reset_url}
+
+If you did not request this change, ignore this email."
             )
             try:
                 send_mail("Reset your ZIM EDU password", message, settings.DEFAULT_FROM_EMAIL, [user.email], fail_silently=False)
