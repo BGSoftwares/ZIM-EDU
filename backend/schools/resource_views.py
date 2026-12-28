@@ -110,19 +110,19 @@ class LearningResourceListCreateView(APIView):
             return Response({"file": "Unsupported file type. Upload PDF, Office documents, images or MP4 video."}, status=status.HTTP_400_BAD_REQUEST)
         signature = uploaded.read(16)
         uploaded.seek(0)
-        ole = b"\\xd0\\xcf\\x11\\xe0\\xa1\\xb1\\x1a\\xe1"
+        ole = b"\xd0\xcf\x11\xe0\xa1\xb1\x1a\xe1"
         signatures = {
             ".pdf": signature.startswith(b"%PDF-"),
-            ".jpg": signature.startswith(b"\\xff\\xd8\\xff"),
-            ".jpeg": signature.startswith(b"\\xff\\xd8\\xff"),
-            ".png": signature.startswith(b"\\x89PNG\\r\\n\\x1a\\n"),
+            ".jpg": signature.startswith(b"\xff\xd8\xff"),
+            ".jpeg": signature.startswith(b"\xff\xd8\xff"),
+            ".png": signature.startswith(b"\x89PNG\r\n\x1a\n"),
             ".mp4": b"ftyp" in signature[4:12],
             ".doc": signature.startswith(ole),
             ".ppt": signature.startswith(ole),
             ".xls": signature.startswith(ole),
-            ".docx": signature.startswith(b"PK\\x03\\x04"),
-            ".pptx": signature.startswith(b"PK\\x03\\x04"),
-            ".xlsx": signature.startswith(b"PK\\x03\\x04"),
+            ".docx": signature.startswith(b"PK\x03\x04"),
+            ".pptx": signature.startswith(b"PK\x03\x04"),
+            ".xlsx": signature.startswith(b"PK\x03\x04"),
         }
         if not signatures.get(suffix, False):
             return Response({"file": "The file content does not match its extension."}, status=status.HTTP_400_BAD_REQUEST)
