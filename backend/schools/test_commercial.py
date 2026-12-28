@@ -1,3 +1,4 @@
+from datetime import timedelta
 from decimal import Decimal
 from django.utils import timezone
 
@@ -401,13 +402,13 @@ class CommercialOperationsApiTests(TestCase):
     def test_platform_admin_can_monitor_expiring_subscriptions(self):
         expiring = SchoolSubscription.objects.create(
             school=self.school, plan=self.plan, status=SchoolSubscription.Status.ACTIVE,
-            starts_at=timezone.now() - timezone.timedelta(days=20),
-            ends_at=timezone.now() + timezone.timedelta(days=5),
+            starts_at=timezone.now() - timedelta(days=20),
+            ends_at=timezone.now() + timedelta(days=5),
         )
         SchoolSubscription.objects.create(
             school=self.other_school, plan=self.plan, status=SchoolSubscription.Status.ACTIVE,
             starts_at=timezone.now() - timezone.timedelta(days=20),
-            ends_at=timezone.now() + timezone.timedelta(days=10),
+            ends_at=timezone.now() + timedelta(days=10),
         )
         self.client.force_authenticate(self.platform_admin)
         response = self.client.get("/api/schools/billing/subscriptions/renewal-watch/?days=7")
