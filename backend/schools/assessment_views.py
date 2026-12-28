@@ -166,6 +166,10 @@ class QuestionBankView(APIView):
             school_id=user.school_id, teacher=user, subject=subject
         ).exists():
             return Response({"detail": "You may only create questions for subjects allocated to you."}, status=403)
+        if user.role == "teacher" and grade and not academic.TeacherAllocation.objects.filter(
+            school_id=user.school_id, teacher=user, subject=subject, class_group__grade=grade
+        ).exists():
+            return Response({"detail": "You may only create questions for grades you teach in this subject."}, status=403)
 
         qtype = request.data.get("question_type")
         if qtype not in Question.Type.values:
@@ -282,13 +286,14 @@ class AssessmentListCreateView(APIView):
             return Response({"max_attempts": "Attempts allowed must be between 1 and 10."}, status=400)
         opens_at = request.data.get("opens_at") or None
         closes_at = request.data.get("closes_at") or None
-        if opens_at and closes_at:
-            try:
-                from django.utils.dateparse import parse_datetime
-                if not parse_datetime(opens_at) or not parse_datetime(closes_at) or parse_datetime(closes_at) <= parse_datetime(opens_at):
-                    raise ValueError
-            except (TypeError, ValueError):
-                return Response({"closes_at": "Provide valid dates; closing time must follow opening time."}, status=400)
+        if opens_at or closes_at:
+            from django.utils.dateparse import parse_datetime
+            parsed_open = parse_datetime(opens_at) if opens_at else None
+            parsed_close = parse_datetime(closes_at) if closes_at else None
+            if (opens_at and (not parsed_open or not timezone.is_aware(parsed_open))) or (closes_at and (not parsed_close or not timezone.is_aware(parsed_close))):
+                return Response({"opens_at": "Provide ISO 8601 date-times with a timezone offset."}, status=400)
+            if parsed_open and parsed_close and parsed_close <= parsed_open:
+                return Response({"closes_at": "Closing time must follow opening time."}, status=400)
 
         items = request.data.get("items", [])
         if not isinstance(items, list) or len(items) > 100:
