@@ -62,3 +62,20 @@ The read-only finance report is available at `GET /api/schools/billing/reports/f
 The platform-only renewal watchlist is available at `GET /api/schools/billing/subscriptions/renewal-watch/?days=30`. The window is limited to 1–90 days and includes active, trialing and past-due subscriptions with an end date in the selected window. Already expired subscriptions are flagged. This endpoint is deliberately read-only: it does not silently renew, extend or change subscription status. Renewal communication and scheduled expiry processing require an explicitly configured notification provider and operational scheduler.
 
 The finance report is an operational reconciliation aid, not a bank statement or audited accounting ledger. A payment counts as received only when its server-side payment record is in the succeeded state. Pending references are displayed separately and must not be treated as revenue received.
+
+
+## Subscription notifications and renewal reminders (Phase 14)
+
+School administrators receive in-app notices for subscription renewal milestones and expiry. The notification inbox is available at `GET /api/schools/billing/notifications/`; each user can mark only their own notice as read with `POST /api/schools/billing/notifications/<id>/read/`. The API requires an active account linked to an approved school and enforces user-level ownership.
+
+Run `python manage.py send_subscription_notifications` once daily. The command creates reminders for subscriptions ending within 30 days, with separate 30-day, 7-day and 1-day stages, and an expiry notice after the end date. A unique idempotency key per subscription, reminder stage and recipient prevents duplicate in-app notices. Failed email deliveries can be retried by a later command run; successful deliveries are not resent. Use `--dry-run` to preview recipients without creating notifications or sending email.
+
+In-app notifications are enabled by running the command and do not depend on an email provider. Email delivery is disabled by default. To enable it, configure the backend SMTP variables (`EMAIL_HOST`, `EMAIL_PORT`, `EMAIL_HOST_USER`, `EMAIL_HOST_PASSWORD`, `EMAIL_USE_TLS`, and `DEFAULT_FROM_EMAIL`), test delivery, then set backend-only `ZIMEDU_BILLING_EMAIL_NOTIFICATIONS_ENABLED=true`. The setting must never be exposed as a frontend `VITE_*` variable. Email is sent only to active school administrator accounts with verified email addresses.
+
+Example host cron entry (adjust the deployment path and virtual-environment path):
+```cron
+CRON_TZ=Africa/Harare
+0 6 * * * cd /opt/zim-edu/backend && /opt/zim-edu/venv/bin/python manage.py send_subscription_notifications >> /var/log/zimedu-billing-reminders.log 2>&1
+```
+
+These are reminders only. The command does not change subscription status, create invoices, charge a payment method or automatically renew a plan. Renewal must still be arranged and verified through the platform's approved billing process. Configure and monitor the host scheduler as part of deployment; the repository does not assume a cron daemon is running inside the web containers.

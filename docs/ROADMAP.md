@@ -81,3 +81,15 @@ A feature is complete only when backend authorization, validation, tests, fronte
 - [x] Platform finance dashboard integrated with reporting, outstanding invoices, payment activity and renewal watchlist.
 - [ ] Scheduled renewal notifications (requires configured email/SMS provider and scheduler).
 - [ ] Automated subscription renewal processing (requires explicit payment-provider integration and customer consent).
+
+
+## Phase 14 — Subscription notifications and renewal reminders
+- [x] Persistent, user-scoped in-app billing notifications for school administrators.
+- [x] 30-day, 7-day, 1-day and post-expiry reminder stages.
+- [x] Idempotent daily management command with dry-run support and safe email retry behavior.
+- [x] Optional SMTP delivery, disabled by default and controlled by a backend-only setting.
+- [x] School-admin notification inbox with unread count and mark-as-read action.
+- [x] Read-only platform admin audit view for notification delivery records.
+- [x] API authorization, notification ownership, deduplication and email-delivery tests.
+- [ ] Configure and monitor the daily host scheduler in each production deployment.
+- [ ] Automated subscription charging/renewal (requires an approved payment provider and explicit customer consent).

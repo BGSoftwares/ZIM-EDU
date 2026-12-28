@@ -44,4 +44,4 @@ from .assessment_models import AssessmentQuestion, Assessment, AssessmentItem, A
 
 from .tutor_models import TutorConversation, TutorKnowledgeChunk, TutorMessage, TutorMessageSource  # noqa: E402,F401
 
-from .commercial_models import SubscriptionPlan, SchoolSubscription, SchoolInvoice, PaymentRecord  # noqa: E402,F401
+from .commercial_models import SubscriptionPlan, SchoolSubscription, SchoolInvoice, PaymentRecord, BillingNotification  # noqa: E402,F401

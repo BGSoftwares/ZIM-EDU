@@ -83,6 +83,7 @@ EMAIL_USE_TLS = os.getenv("EMAIL_USE_TLS", "true").lower() == "true"
 EMAIL_HOST_USER = os.getenv("EMAIL_HOST_USER", "")
 EMAIL_HOST_PASSWORD = os.getenv("EMAIL_HOST_PASSWORD", "")
 DEFAULT_FROM_EMAIL = os.getenv("DEFAULT_FROM_EMAIL", "no-reply@zimedu.co.zw")
+ZIMEDU_BILLING_EMAIL_NOTIFICATIONS_ENABLED = os.getenv("ZIMEDU_BILLING_EMAIL_NOTIFICATIONS_ENABLED", "false").lower() == "true"
 FRONTEND_BASE_URL = os.getenv("FRONTEND_BASE_URL", "http://localhost:5173").rstrip("/")
 PASSWORD_RESET_TIMEOUT = 60 * 60 * 3
 # Stable, backend-only key used to encrypt authenticator secrets at rest.

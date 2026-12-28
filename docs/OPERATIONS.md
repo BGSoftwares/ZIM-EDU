@@ -26,3 +26,8 @@ Before each production release:
 ## Incident response
 
 If readiness fails, inspect API and database container health and logs from the trusted host. Do not expose raw database errors in the public API. Restore from backup only after assessing data-loss implications and preserving the current database for investigation where possible.
+
+
+## Daily billing reminder job
+
+Production operators should configure the daily host cron entry documented in `docs/COMMERCIAL_OPERATIONS.md`. Run the command with `--dry-run` before enabling the schedule, confirm the target schools and administrator email addresses, then monitor the job exit status and log. SMTP delivery remains disabled until the backend environment setting is explicitly enabled. The job is idempotent, but operators should still monitor failed email delivery records in Django admin and verify the host scheduler is running.

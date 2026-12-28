@@ -292,3 +292,18 @@
 .finance-subheading .finance-window { margin-left:auto; }
 .finance-subheading .admin-refresh { margin-left:4px; }
 @media(max-width:640px) { .finance-filters { align-items:stretch; } .finance-filters label { flex:1 1 130px; } .finance-subheading { flex-wrap:wrap; } .finance-subheading .finance-window { margin-left:0; } }
+
+
+/* Phase 14 — subscription notification inbox */
+.billing-notifications h2 { display:flex; align-items:center; gap:9px; }
+.notification-count { display:inline-flex; min-width:22px; height:22px; align-items:center; justify-content:center; padding:0 6px; border-radius:999px; background:#b45309; color:#fff; font-size:11px; }
+.notification-list { display:flex; flex-direction:column; gap:10px; }
+.notification-item { display:flex; align-items:flex-start; justify-content:space-between; gap:16px; padding:14px 15px; border:1px solid var(--line,#e1e6ee); border-radius:10px; }
+.notification-item.is-unread { border-left:3px solid #b45309; background:var(--surface,#fff); }
+.notification-item.is-read { opacity:.78; }
+.notification-copy { min-width:0; }
+.notification-title { display:flex; align-items:center; flex-wrap:wrap; gap:10px; font-weight:700; color:var(--ink,#172033); }
+.notification-date,.notification-copy small { color:var(--muted,#687386); font-size:11px; font-weight:500; }
+.notification-copy p { margin:7px 0; color:var(--muted,#687386); font-size:13px; line-height:1.55; white-space:pre-line; }
+.notification-read { flex:0 0 auto; }
+@media(max-width:640px) { .notification-item { flex-direction:column; } .notification-read { align-self:flex-start; } }
