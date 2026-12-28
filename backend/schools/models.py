@@ -41,4 +41,5 @@ from .academic_models import (AcademicYear, Term, Curriculum, EducationLevel, Gr
 from .resource_models import LearningResource  # noqa: E402,F401
 
 from .assessment_models import AssessmentQuestion, Assessment, AssessmentItem, AssessmentAttempt, AssessmentResponse  # noqa: E402,F401
-\nfrom .tutor_models import TutorConversation, TutorKnowledgeChunk, TutorMessage, TutorMessageSource  # noqa: E402,F401\n
+
+from .tutor_models import TutorConversation, TutorKnowledgeChunk, TutorMessage, TutorMessageSource  # noqa: E402,F401
