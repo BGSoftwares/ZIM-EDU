@@ -71,3 +71,18 @@ class PlatformSecurityGovernanceTests(TestCase):
         request = APIRequestFactory().get("/api/protected/")
         force_authenticate(request, user=user)
         self.assertTrue(IsAuthenticatedAndPasswordChanged().has_permission(request, None))
+
+    def test_failed_signins_are_audited_and_flagged(self):
+        for _ in range(5):
+            response = self.client.post("/api/auth/login/", {
+                "identifier": "nobody@example.test", "password": "incorrect",
+            }, format="json")
+            self.assertEqual(response.status_code, 400)
+        self.client.force_login(self.primary)
+        report = self.client.get("/api/auth/platform/security/audit/")
+        self.assertEqual(report.status_code, 200)
+        self.assertTrue(any(item["ip_address"] == "127.0.0.1" and item["failed_attempts_15m"] >= 5
+                            for item in report.data["suspicious_sources"]))
+        failed = AuditEvent.objects.filter(action="auth.login_failed")
+        self.assertEqual(failed.count(), 5)
+        self.assertTrue(all(event.metadata == {"failure": "invalid_credentials"} for event in failed))
