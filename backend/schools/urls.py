@@ -4,6 +4,7 @@ from .views import SchoolRegistrationView, PlatformSchoolListView, PlatformSchoo
 from .resource_views import LearningResourceListCreateView, LearningResourceReviewView, LearningResourceDownloadView
 from .analytics_views import LearningAnalyticsView
 from .tutor_views import TutorConversationListView, TutorConversationDetailView, TutorMessageCreateView
+from .commercial_views import SubscriptionPlanListCreateView, SchoolSubscriptionView, SchoolInvoiceListCreateView, InvoicePaymentListView
 from .assessment_views import (AssessmentQuestionListCreateView, AssessmentListCreateView, AssessmentPublishView, AssessmentAttemptListCreateView, AssessmentResponseView, AssessmentSubmitView, AssessmentMarkView, AssessmentAttemptDetailView, AssessmentResultsView)
 from .academic_views import (
     TeacherOverviewView, StudentOverviewView, ParentOverviewView,
@@ -27,6 +28,10 @@ router.register("teacher-allocations", TeacherAllocationViewSet, basename="teach
 router.register("parent-links", ParentStudentLinkViewSet, basename="parent-link")
 
 urlpatterns = [
+    path("billing/plans/", SubscriptionPlanListCreateView.as_view(), name="billing-plans"),
+    path("billing/subscriptions/", SchoolSubscriptionView.as_view(), name="billing-subscriptions"),
+    path("billing/invoices/", SchoolInvoiceListCreateView.as_view(), name="billing-invoices"),
+    path("billing/invoices/<int:invoice_id>/payments/", InvoicePaymentListView.as_view(), name="invoice-payments"),
     path("register/", SchoolRegistrationView.as_view(), name="school-register"),
     path("platform/", PlatformSchoolListView.as_view(), name="platform-schools"),
     path("platform/<uuid:school_id>/decision/", PlatformSchoolApprovalView.as_view(), name="school-decision"),
