@@ -17,7 +17,7 @@
 - [x] Password reset through expiring email tokens and secure confirmation.
 - [x] Email verification for newly created accounts.
 - [x] MFA enrollment and challenge flows for privileged users.
-- [ ] Complete object-level tenant policy for future finance and any newly introduced models.
+- [ ] Complete object-level tenant policy for future finance and any newly introduced models. (Phase 25 hardening in progress.)
 
 ## Milestone 2 — Academic configuration
 - [x] School-scoped academic years and terms.
@@ -199,3 +199,13 @@ A feature is complete only when backend authorization, validation, tests, fronte
 - [x] Integrate the progression workspace into the school administrator dashboard.
 - [x] Regression tests for graduation eligibility, repeat-year enrolment, role restrictions and duplicate decisions.
 - [ ] School policy approval, official examination-result validation and learner/parent communication templates remain operational requirements.
+
+
+## Phase 25 — Security and tenant-isolation hardening
+- [ ] Audit every API queryset, object lookup, serializer relationship and file operation for school ownership.
+- [x] Reject nested cross-school academic foreign-key chains during academic record create/update validation.
+- [x] Add regression coverage for a tenant-local academic record referencing another school's curriculum.
+- [ ] Extend cross-tenant regression coverage to assessments, report cards, fees, cashbook, billing, tutor retrieval and progression.
+- [ ] Verify role and MFA enforcement for every privileged write endpoint.
+- [ ] Review upload/download storage isolation, secret handling, security headers and throttling.
+- [ ] Complete security test suite and independent review before marking this phase done.
