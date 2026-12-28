@@ -14,6 +14,7 @@ from .learner_transition_views import LearnerTransitionView
 from .accounting_views import SchoolCashbookView, SchoolCashbookExportView
 from .report_views import ReportCardListView, ReportCardGenerateView, ReportCardSubjectResultView, ReportCardCommentView, ReportCardPublishView, ReportCardDetailView
 from .grading_views import GradingScaleView, AcademicPerformanceAnalyticsView, ReportCardPrintView
+from .fee_views import FeeScheduleView, FeeInvoiceView, LearnerFeePaymentView, FeePaymentReviewView, FeeReportView, LearnerFeeReceiptView
 from .assessment_views import (AssessmentQuestionListCreateView, AssessmentListCreateView, AssessmentPublishView, AssessmentAttemptListCreateView, AssessmentResponseView, AssessmentSubmitView, AssessmentMarkView, AssessmentAttemptDetailView, AssessmentResultsView)
 from .academic_views import (
     TeacherOverviewView, StudentOverviewView, ParentOverviewView,
@@ -37,6 +38,13 @@ router.register("teacher-allocations", TeacherAllocationViewSet, basename="teach
 router.register("parent-links", ParentStudentLinkViewSet, basename="parent-link")
 
 urlpatterns = [
+    path("billing/fees/schedules/", FeeScheduleView.as_view(), name="fee-schedules"),
+    path("billing/fees/invoices/", FeeInvoiceView.as_view(), name="learner-fee-invoices"),
+    path("billing/fees/invoices/<int:invoice_id>/payments/", LearnerFeePaymentView.as_view(), name="learner-fee-payments"),
+    path("billing/fees/invoices/<int:invoice_id>/receipt/", LearnerFeeReceiptView.as_view(), name="learner-fee-receipt"),
+    path("billing/fees/payments/pending/", FeePaymentReviewView.as_view(), name="learner-fee-payments-pending"),
+    path("billing/fees/payments/<int:payment_id>/review/", FeePaymentReviewView.as_view(), name="learner-fee-payment-review"),
+    path("billing/fees/reports/", FeeReportView.as_view(), name="learner-fee-reports"),
     path("billing/entitlements/", SchoolEntitlementsView.as_view(), name="billing-entitlements"),
     path("billing/cashbook/", SchoolCashbookView.as_view(), name="school-cashbook"),
     path("billing/cashbook/export/", SchoolCashbookExportView.as_view(), name="school-cashbook-export"),
