@@ -68,7 +68,6 @@ export default function AuthDialog({ mode, onClose, onModeChange, onAuthenticate
             <form className="auth-form" onSubmit={changePassword}>
               <label>Current temporary password<input name="current_password" type="password" required autoComplete="current-password"/></label>
               <label>New password<input name="new_password" type="password" required minLength={10} autoComplete="new-password" placeholder="At least 10 characters"/></label>
-              {mode === "login" && <button className="auth-forgot-link" type="button" onClick={onForgotPassword}>Forgot password?</button>}
               {error && <p className="auth-error" role="alert">{error}</p>}
               <button className="button auth-submit" type="submit" disabled={busy}>{busy ? "Updating..." : "Change password"} <ArrowRight size={16}/></button>
             </form>
@@ -106,6 +105,7 @@ export default function AuthDialog({ mode, onClose, onModeChange, onAuthenticate
                 </>
               )}
               <label>Password<div className="password-field"><input name={mode === "login" ? "password" : "admin_password"} type={showPassword ? "text" : "password"} required minLength={mode === "login" ? 1 : 10} autoComplete={mode === "login" ? "current-password" : "new-password"} placeholder={mode === "login" ? "Your password" : "At least 10 characters"}/><button type="button" onClick={() => setShowPassword(!showPassword)} aria-label={showPassword ? "Hide password" : "Show password"}>{showPassword ? <EyeOff size={17}/> : <Eye size={17}/>}</button></div></label>
+              {mode === "login" && <button className="auth-forgot-link" type="button" onClick={onForgotPassword}>Forgot password?</button>}
               {error && <p className="auth-error" role="alert">{error}</p>}
               <button className="button auth-submit" type="submit" disabled={busy}>{busy ? "Please wait..." : mode === "login" ? "Sign in" : "Submit school registration"} {!busy && <ArrowRight size={16}/>}</button>
             </form>
