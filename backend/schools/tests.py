@@ -303,5 +303,6 @@ class LearningResourceApiTests(TestCase):
         self.client.force_authenticate(self.admin)
         response = self.upload()
         resource_id = response.data["id"]
-        self.client.force_authenticate(self.student)
+        foreign_student = User.objects.create_user(username="foreignresource", email="foreign@other-resource.test", password="Strong-student-pass-123", role=User.Role.STUDENT, school=self.other_school)
+        self.client.force_authenticate(foreign_student)
         self.assertEqual(self.client.get(f"/api/schools/resources/{resource_id}/download/").status_code, 404)
