@@ -1,7 +1,6 @@
 from collections import defaultdict
 from decimal import Decimal, ROUND_HALF_UP
 
-from django.db.models import Sum
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
@@ -11,6 +10,10 @@ from .assessment_models import AssessmentAttempt
 
 
 PASS_PERCENTAGE = Decimal("50.00")
+
+
+def _total_marks(attempt):
+    return sum((item.marks for item in attempt.assessment.items.all()), 0)
 
 
 def _percentage(attempt):
