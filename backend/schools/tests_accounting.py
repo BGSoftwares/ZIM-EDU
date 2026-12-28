@@ -82,4 +82,3 @@ class SchoolCashbookTests(TestCase):
         self.client.post("/api/schools/billing/cashbook/", self.payload(currency="ZWG", reference="ZWG-001", amount="50.00"), format="json")
         response = self.client.get("/api/schools/billing/cashbook/")
         self.assertEqual({row["currency"] for row in response.data["currency_summaries"]}, {"USD", "ZWG"})
-    }
