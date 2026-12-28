@@ -21,7 +21,7 @@ def _platform_admin(user):
 def _totals(partner_name, currency):
     allocated = RevenueAllocation.objects.filter(partner_name__iexact=partner_name, currency=currency).aggregate(total=Sum("partner_amount"))["total"] or Decimal("0.00")
     paid = PartnerPayout.objects.filter(partner_name__iexact=partner_name, currency=currency, status=PartnerPayout.Status.PAID).aggregate(total=Sum("amount"))["total"] or Decimal("0.00")
-    reserved = PartnerPayout.objects.filter(partner_name=partner_name, currency=currency, status__in=[PartnerPayout.Status.REQUESTED, PartnerPayout.Status.APPROVED]).aggregate(total=Sum("amount"))["total"] or Decimal("0.00")
+    reserved = PartnerPayout.objects.filter(partner_name__iexact=partner_name, currency=currency, status__in=[PartnerPayout.Status.REQUESTED, PartnerPayout.Status.APPROVED]).aggregate(total=Sum("amount"))["total"] or Decimal("0.00")
     return {"allocated": allocated, "paid": paid, "reserved": reserved, "available": allocated - paid - reserved}
 
 
@@ -156,15 +156,23 @@ class PartnerFinancialStatementView(APIView):
         end = parse_date(end_raw) if end_raw else None
         if (start_raw and start is None) or (end_raw and end is None) or (start and end and start > end):
             return Response({"detail": "Use valid YYYY-MM-DD dates with from not later than to."}, status=400)
-        rows = PartnerPayout.objects.select_related("requested_by", "approved_by", "paid_by").order_by("currency", "partner_name", "created_at")
+        payout_rows = PartnerPayout.objects.select_related("requested_by", "approved_by", "paid_by").order_by("currency", "partner_name", "created_at")
+        allocation_rows = RevenueAllocation.objects.select_related("school", "payment", "payment__invoice", "created_by").order_by("currency", "partner_name", "created_at")
         if start:
-            rows = rows.filter(created_at__date__gte=start)
+            payout_rows = payout_rows.filter(created_at__date__gte=start)
+            allocation_rows = allocation_rows.filter(created_at__date__gte=start)
         if end:
-            rows = rows.filter(created_at__date__lte=end)
+            payout_rows = payout_rows.filter(created_at__date__lte=end)
+            allocation_rows = allocation_rows.filter(created_at__date__lte=end)
         response = HttpResponse(content_type="text/csv; charset=utf-8")
         response["Content-Disposition"] = 'attachment; filename="zim-edu-partner-financial-statement.csv"'
         writer = csv.writer(response)
-        writer.writerow(["Partner", "Currency", "Amount", "Payout method", "Status", "Payment reference", "Requested by", "Approved by", "Paid by", "Requested at", "Approved at", "Paid at", "Rejection reason"])
-        for row in rows:
-            writer.writerow([row.partner_name, row.currency, row.amount, row.payout_method, row.status, row.payment_reference or "", row.requested_by.username, row.approved_by.username if row.approved_by else "", row.paid_by.username if row.paid_by else "", row.created_at.isoformat(), row.approved_at.isoformat() if row.approved_at else "", row.paid_at.isoformat() if row.paid_at else "", row.rejection_reason])
+        writer.writerow(["Record type", "Date", "Partner", "School", "Invoice", "Currency", "Amount", "Partner share", "Platform share", "Status", "Payout method", "External payment reference", "Requested by", "Approved by", "Paid by", "Notes"])
+        def safe(value):
+            value = "" if value is None else str(value)
+            return "'" + value if value.startswith(("=", "+", "-", "@", "\t", "\r")) else value
+        for row in allocation_rows:
+            writer.writerow(["Revenue allocation", row.created_at.isoformat(), safe(row.partner_name), safe(row.school.name), safe(row.payment.invoice.number), row.currency, row.gross_amount, row.partner_amount, row.platform_amount, "allocated", "", "", safe(row.created_by.username if row.created_by else ""), "", "", ""])
+        for row in payout_rows:
+            writer.writerow(["Partner payout", row.created_at.isoformat(), safe(row.partner_name), "", "", row.currency, row.amount, "", "", row.status, safe(row.payout_method), safe(row.payment_reference), safe(row.requested_by.username), safe(row.approved_by.username if row.approved_by else ""), safe(row.paid_by.username if row.paid_by else ""), safe(row.rejection_reason)])
         return response
