@@ -13,6 +13,7 @@ class User(AbstractUser):
         FINANCE_OFFICER = "finance_officer", "Finance officer"
 
     email = models.EmailField(unique=True)
+    email_verified = models.BooleanField(default=True)
     role = models.CharField(max_length=24, choices=Role.choices, default=Role.STUDENT, db_index=True)
     school = models.ForeignKey("schools.School", null=True, blank=True, on_delete=models.PROTECT, related_name="members")
     phone_number = models.CharField(max_length=32, blank=True)
