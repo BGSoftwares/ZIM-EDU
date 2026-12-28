@@ -16,6 +16,7 @@ from .report_views import ReportCardListView, ReportCardGenerateView, ReportCard
 from .grading_views import GradingScaleView, AcademicPerformanceAnalyticsView, ReportCardPrintView
 from .fee_views import FeeScheduleView, FeeInvoiceView, LearnerFeePaymentView, FeePaymentReviewView, FeeReportView, LearnerFeeReceiptView
 from .phase23_views import AssessmentWeightConfigurationView, WeightedAssessmentAggregationView, TranscriptSignatureView
+from .phase24_views import LearnerProgressionView
 from .assessment_views import (AssessmentQuestionListCreateView, AssessmentListCreateView, AssessmentPublishView, AssessmentAttemptListCreateView, AssessmentResponseView, AssessmentSubmitView, AssessmentMarkView, AssessmentAttemptDetailView, AssessmentResultsView)
 from .academic_views import (
     TeacherOverviewView, StudentOverviewView, ParentOverviewView,
