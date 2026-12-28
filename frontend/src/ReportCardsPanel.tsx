@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { apiFetch, readApiError } from "./api";
+import { API_BASE, apiFetch, readApiError } from "./api";
 
 type Role = "school_admin" | "teacher" | "student" | "parent";
 type ClassOption = { id: number; name: string; grade?: { name?: string } | string; academic_year?: number | string };
@@ -131,7 +131,7 @@ export default function ReportCardsPanel({ role }: { role: Role }) {
           {card.headmaster_comment && <small>Headmaster: {card.headmaster_comment}</small>}
           {role === "school_admin" && card.status === "draft" && <label className="assessment-wide">Headmaster comment<textarea value={comments[card.id] ?? card.headmaster_comment} onChange={e => setComments(old => ({ ...old, [card.id]: e.target.value }))} maxLength={4000} /></label>}
         </div>
-        <div className="assessment-card-actions"><a className="admin-refresh" href={`/api/schools/report-cards/${card.id}/print/`} target="_blank" rel="noreferrer">Print / Save as PDF</a>{role === "school_admin" && card.status === "draft" && <><button disabled={busy} onClick={() => void saveComments(card)}>Save comment</button><button disabled={busy || card.subjects.length === 0} onClick={() => void publish(card)}>Publish report card</button></>}</div>
+        <div className="assessment-card-actions"><a className="admin-refresh" href={`${API_BASE}/schools/report-cards/${card.id}/print/`} target="_blank" rel="noreferrer">Print / Save as PDF</a>{role === "school_admin" && card.status === "draft" && <><button disabled={busy} onClick={() => void saveComments(card)}>Save comment</button><button disabled={busy || card.subjects.length === 0} onClick={() => void publish(card)}>Publish report card</button></>}</div>
       </article>)}
       {cards.length === 0 && <p className="table-empty">No report cards are available for this account and selection yet.</p>}
     </div>
