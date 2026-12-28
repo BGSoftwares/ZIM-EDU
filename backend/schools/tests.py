@@ -179,3 +179,44 @@ class TeacherOverviewApiTests(TestCase):
         self.client.force_authenticate(self.student)
         response = self.client.get("/api/schools/academic/teacher-overview/")
         self.assertEqual(response.status_code, 403)
+
+
+class StudentParentOverviewApiTests(TestCase):
+    def setUp(self):
+        from datetime import date
+        from .academic_models import AcademicYear, Curriculum, EducationLevel, Grade, Subject, ClassGroup, Enrollment, TeacherAllocation, ParentStudentLink
+        self.client = APIClient()
+        self.school = School.objects.create(name="Family Portal School", slug="family-portal", contact_email="office@family.test", status=School.Status.APPROVED)
+        self.student = User.objects.create_user(username="portalstudent", email="student@family.test", password="Strong-student-pass-123", role=User.Role.STUDENT, school=self.school, first_name="Tariro", last_name="Moyo")
+        self.parent = User.objects.create_user(username="portalparent", email="parent@family.test", password="Strong-parent-pass-123", role=User.Role.PARENT, school=self.school, first_name="Rudo", last_name="Moyo")
+        teacher = User.objects.create_user(username="portalteacher", email="teacher@family.test", password="Strong-teacher-pass-123", role=User.Role.TEACHER, school=self.school, first_name="Tendai", last_name="Dube")
+        year = AcademicYear.objects.create(school=self.school, name="2027", start_date=date(2027, 1, 1), end_date=date(2027, 12, 31), is_current=True)
+        curriculum = Curriculum.objects.create(school=self.school, name="ZIMSEC", code="zimsec", pathway="zimsec")
+        level = EducationLevel.objects.create(school=self.school, curriculum=curriculum, name="O Level")
+        grade = Grade.objects.create(school=self.school, level=level, name="Form 4")
+        subject = Subject.objects.create(school=self.school, curriculum=curriculum, name="Mathematics")
+        group = ClassGroup.objects.create(school=self.school, academic_year=year, grade=grade, name="Form 4B")
+        Enrollment.objects.create(school=self.school, student=self.student, class_group=group, enrolled_on=date(2027, 1, 10))
+        TeacherAllocation.objects.create(school=self.school, teacher=teacher, class_group=group, subject=subject)
+        ParentStudentLink.objects.create(school=self.school, parent=self.parent, student=self.student, relationship="Mother", is_primary_contact=True)
+
+    def test_student_sees_only_own_enrolments_and_assigned_subjects(self):
+        self.client.force_authenticate(self.student)
+        response = self.client.get("/api/schools/academic/student-overview/")
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.data["enrolment_count"], 1)
+        self.assertEqual(response.data["enrolments"][0]["subjects"][0]["name"], "Mathematics")
+
+    def test_parent_sees_only_linked_learner(self):
+        self.client.force_authenticate(self.parent)
+        response = self.client.get("/api/schools/academic/parent-overview/")
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.data["child_count"], 1)
+        self.assertEqual(response.data["children"][0]["name"], "Tariro Moyo")
+        self.assertEqual(response.data["children"][0]["relationship"], "Mother")
+
+    def test_teacher_cannot_access_parent_overview(self):
+        teacher = User.objects.get(username="portalteacher")
+        self.client.force_authenticate(teacher)
+        response = self.client.get("/api/schools/academic/parent-overview/")
+        self.assertEqual(response.status_code, 403)
