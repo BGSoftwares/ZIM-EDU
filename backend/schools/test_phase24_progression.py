@@ -108,5 +108,5 @@ class LearnerProgressionApiTests(TestCase):
     def test_duplicate_decision_is_rejected_without_changing_history(self):
         self.client.post("/api/schools/academic/enrolments/progression/", self.payload(), format="json")
         response = self.client.post("/api/schools/academic/enrolments/progression/", self.payload(), format="json")
-        self.assertEqual(response.status_code, 400)
+        self.assertEqual(response.status_code, 409)
         self.assertEqual(LearnerProgressionDecision.objects.filter(source_enrollment=self.enrollment).count(), 1)
