@@ -2,30 +2,28 @@
 
 ## Current focus
 
-Phase 25 privileged-role MFA enforcement and the remaining security review.
+Performance and horizontal scalability foundation (Phase 26), following privileged-role security hardening.
 
-## Completed
+## Completed in this work branch
 
-- Merged PR #46: AI tutor pedagogy, citation/source-card consistency, deterministic harness tests and evaluation protocol.
-- Merged PR #47: credential-free HTTPS provider endpoint validation and redirect refusal.
-- Merged PR #45: billing and learner-progression cross-school tenant-isolation regressions.
-- Added role-specific MFA enforcement checks to shared API permission classes for platform administrators, school administrators, finance officers and content managers.
-- Added backend-only deployment flags and regression tests proving protected permission classes deny privileged roles without MFA when enforcement is enabled.
+- Added Redis-backed Django cache configuration for production and local-memory development fallback.
+- Added Celery app discovery, a retrying task for the idempotent daily subscription-notification command, and worker/beat services.
+- Added composite indexes for school-scoped enrolment, attendance and fee-payment query patterns.
+- Added a k6 ramp profile and infrastructure tests for the cache and subscription task.
+- Added a performance/scaling runbook describing cache safety, index validation, load-test gates and multi-host storage requirements.
 
-## Verification
+## Verification status
 
-- PR #45 squash merge: `12c277cb4b371e68754653daeac486cfbfb33c5b`.
-- PR #46 squash merge: `988e5f1fdf2d1fc620e39edb1402a75f8e537e0f`.
-- PR #47 squash merge: `e9eb2e10bfa02bd1cff734675c9c8aad4438fa5b`.
-- Privileged MFA guardrail changes are on `feature/phase25-privileged-mfa-guardrails` and require CI before merge.
-- MFA enforcement remains opt-in until all affected users complete enrollment and recovery testing.
-- Live AI-provider evaluation remains outstanding and must use synthetic school resources.
+- Changes are committed to `feature/phase26-performance-scalability-foundation`.
+- CI has not yet completed for this branch. Do not merge until backend tests, migration consistency, frontend build, container builds and Compose validation pass.
+- The k6 script has not been executed against staging; no measured capacity or performance SLO is claimed.
+- Endpoint-level cache usage and invalidation are not yet implemented. Shared Redis cache infrastructure is configured only.
+- Multi-host scaling is not yet production-ready: private media still uses a single-host Docker volume and a production load balancer/object-storage migration remain required.
 
-## Remaining Phase 25 work
+## Next steps
 
-1. Complete API role/MFA coverage and confirm every privileged write route uses the shared permission gates or a stricter dedicated permission.
-2. Review private upload/download storage, security headers, throttling and backend secret handling.
-3. Run full backend security regression tests, frontend build, migration checks, container builds and Compose validation.
-4. Arrange independent security review before declaring Phase 25 complete.
-
-Do not claim production readiness until operational and live-provider gates are satisfied.
+1. Run CI and fix every failure.
+2. Validate migrations and query plans against representative PostgreSQL staging data.
+3. Run the k6 profile in staging and record results.
+4. Add tenant-safe cache use to selected read-heavy endpoints with invalidation tests.
+5. Complete shared object storage, production load balancing, connection pooling and monitoring before multi-host rollout.
