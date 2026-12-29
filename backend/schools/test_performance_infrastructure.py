@@ -10,7 +10,7 @@ class PerformanceInfrastructureTests(SimpleTestCase):
     def test_local_cache_backend_is_available(self):
         from django.core.cache import cache
 
-        self.assertTrue(cache.set("zimedu-test-key", "ok", timeout=5))
+        cache.set("zimedu-test-key", "ok", timeout=5)
         self.assertEqual(cache.get("zimedu-test-key"), "ok")
 
     @patch("schools.tasks.call_command")
