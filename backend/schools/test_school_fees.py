@@ -104,3 +104,72 @@ class SchoolFeeManagementTests(TestCase):
         self.assertEqual(self.client.get("/api/schools/billing/fees/payments/pending/").status_code, 403)
         self.client.force_authenticate(self.admin)
         self.assertEqual(self.client.post(f"/api/schools/billing/fees/payments/{payment_id}/review/", {"decision":"reject"}, format="json").status_code, 200)
+
+
+    def test_foreign_school_finance_cannot_read_or_review_fee_payments(self):
+        invoice = self.create_invoice()
+        self.client.force_authenticate(self.parent)
+        submitted = self.client.post(
+            f"/api/schools/billing/fees/invoices/{invoice.id}/payments/",
+            {"provider_reference": "CROSS-TENANT-REVIEW", "amount": "25.00"},
+            format="json",
+        )
+        self.assertEqual(submitted.status_code, 201, submitted.data)
+        payment_id = submitted.data["id"]
+        foreign_finance = User.objects.create_user(
+            username="foreignfeesfinance",
+            email="foreignfeesfinance@example.test",
+            password="Strong-pass-12345",
+            role=User.Role.FINANCE_OFFICER,
+            school=self.other,
+        )
+
+        self.client.force_authenticate(foreign_finance)
+        self.assertEqual(self.client.get("/api/schools/billing/fees/invoices/").data["invoices"], [])
+        self.assertEqual(self.client.get("/api/schools/billing/fees/payments/pending/").data, [])
+        denied = self.client.post(
+            f"/api/schools/billing/fees/payments/{payment_id}/review/",
+            {"decision": "verify"},
+            format="json",
+        )
+        self.assertEqual(denied.status_code, 404)
+        self.assertEqual(
+            self.client.get(f"/api/schools/billing/fees/invoices/{invoice.id}/receipt/").status_code,
+            404,
+        )
+
+        payment = LearnerFeePayment.objects.get(pk=payment_id)
+        invoice.refresh_from_db()
+        self.assertEqual(payment.status, LearnerFeePayment.Status.PENDING)
+        self.assertEqual(invoice.status, LearnerFeeInvoice.Status.ISSUED)
+        self.assertFalse(
+            SchoolCashbookEntry.objects.filter(
+                school=self.school, reference=f"FEE-PAY-{payment_id}"
+            ).exists()
+        )
+
+    def test_foreign_school_admin_cannot_create_fee_schedule_with_foreign_academic_ids(self):
+        foreign_admin = User.objects.create_user(
+            username="foreignfeesadmin",
+            email="foreignfeesadmin@example.test",
+            password="Strong-pass-12345",
+            role=User.Role.SCHOOL_ADMIN,
+            school=self.other,
+        )
+        self.client.force_authenticate(foreign_admin)
+        response = self.client.post(
+            "/api/schools/billing/fees/schedules/",
+            {
+                "academic_year": self.year.id,
+                "term": self.term.id,
+                "class_group": self.group.id,
+                "name": "Cross-school schedule attempt",
+                "currency": "USD",
+                "items": [{"description": "Tuition", "amount": "100.00"}],
+            },
+            format="json",
+        )
+        self.assertEqual(response.status_code, 400)
+        self.assertFalse(
+            FeeSchedule.objects.filter(name="Cross-school schedule attempt").exists()
+        )
