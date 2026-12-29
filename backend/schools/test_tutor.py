@@ -99,6 +99,35 @@ class TutorApiTests(TestCase):
         self.resource.save(update_fields=["status"])
         self.assertEqual(retrieve_sources(self.student, "Explain photosynthesis"), [])
 
+    def test_tutor_retrieval_never_returns_another_schools_matching_chunks(self):
+        foreign_curriculum = Curriculum.objects.create(
+            school=self.other_school, name="Foreign ZIMSEC", code="foreign-zimsec",
+        )
+        foreign_subject = Subject.objects.create(
+            school=self.other_school, curriculum=foreign_curriculum, name="Biology",
+        )
+        foreign_teacher = User.objects.create_user(
+            username="foreign_tutor_teacher", email="foreign-tutor-teacher@example.test",
+            password="Strong-teacher-pass-123", role=User.Role.TEACHER, school=self.other_school,
+        )
+        foreign_resource = LearningResource.objects.create(
+            school=self.other_school, title="Foreign Biology Notes",
+            category=LearningResource.Category.NOTES,
+            file=SimpleUploadedFile("foreign-biology.pdf", b"%PDF-1.4 foreign test file"),
+            original_filename="foreign-biology.pdf", file_size=28,
+            status=LearningResource.Status.PUBLISHED, uploaded_by=foreign_teacher,
+            subject=foreign_subject, tutor_index_status="ready",
+        )
+        foreign_chunk = TutorKnowledgeChunk.objects.create(
+            school=self.other_school, resource=foreign_resource, sequence=1,
+            page_label="9",
+            content="Photosynthesis in this foreign school resource must never enter another school's tutor context.",
+        )
+
+        sources = retrieve_sources(self.student, "Explain photosynthesis")
+        self.assertEqual([item.id for item in sources], [self.chunk.id])
+        self.assertNotIn(foreign_chunk.id, [item.id for item in sources])
+
     def test_conversation_rejects_subject_from_another_school(self):
         foreign_curriculum = Curriculum.objects.create(
             school=self.other_school, name="Other", code="other",
