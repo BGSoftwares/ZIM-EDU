@@ -36,7 +36,7 @@ Configure these variables in the Django backend environment only:
 - AI_CHAT_COMPLETIONS_URL=[HTTPS Chat Completions endpoint]
 - AI_MODEL=[provider model identifier]
 
-Never place these values in frontend VITE_ variables, browser storage, source code, client-side configuration or logs. Use a provider account and model approved for the school's privacy and safeguarding requirements. The endpoint should use HTTPS in production. If these settings are absent, the tutor returns a clear service-unavailable response and does not pretend to generate an answer.
+Never place these values in frontend VITE_ variables, browser storage, source code, client-side configuration or logs. Use a provider account and model approved for the school's privacy and safeguarding requirements. The endpoint must use a credential-free HTTPS URL. HTTP, embedded URL credentials, fragments and provider redirects are rejected so the server does not send its authorization header to a redirected destination. If these settings are absent, the tutor returns a clear service-unavailable response and does not pretend to generate an answer.
 
 The implementation uses the standard Chat Completions request shape. Providers must support a messages array with system/user/assistant roles and return choices[0].message.content.
 
