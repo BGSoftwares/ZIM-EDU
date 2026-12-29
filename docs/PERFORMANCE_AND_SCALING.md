@@ -16,7 +16,7 @@ Use the shared Redis cache for short-lived, non-sensitive derived data. Cache ke
 
 Do not cache authentication decisions, MFA state, payment verification/settlement state, private resource download authorization, or other security-sensitive mutable state. Never use a client-supplied school identifier as the sole cache scope. The cache is configured but endpoint-level caching should be introduced only with explicit invalidation and tenant-isolation tests.
 
-Production Compose sets `DJANGO_CACHE_BACKEND=redis`. Local development defaults to LocMemCache. Redis cache failures are configured to fail open by default so cache outages do not take down ordinary database-backed reads; change `REDIS_CACHE_FAIL_OPEN` only after evaluating the operational trade-off.
+Production Compose sets `DJANGO_CACHE_BACKEND=redis`. Local development defaults to LocMemCache. Redis cache failures are configured to fail open by default so cache outages do not take down ordinary database-backed reads. The shared Redis instance uses `noeviction` because it also holds Celery broker messages; do not switch it to an eviction policy that can discard queued jobs. Cache writes may fail at the configured memory limit, while TTLs still expire keys. For independent cache eviction, deploy a separate Redis cache instance.
 
 ## Background jobs
 
