@@ -6,6 +6,7 @@ from rest_framework.test import APIClient
 from accounts.models import AuditEvent
 from accounts.permissions import IsApprovedSchoolMember, IsAuthenticatedAndPasswordChanged
 from schools.models import School
+from schools.academic_views import IsSchoolAcademicManager
 
 User = get_user_model()
 
@@ -106,12 +107,16 @@ class PlatformSecurityGovernanceTests(TestCase):
             request.user = user
             self.assertFalse(IsApprovedSchoolMember().has_permission(request, None), role)
             self.assertFalse(IsAuthenticatedAndPasswordChanged().has_permission(request, None), role)
+            if role in {User.Role.SCHOOL_ADMIN, User.Role.CONTENT_MANAGER}:
+                self.assertFalse(IsSchoolAcademicManager().has_permission(request, None), role)
             user.mfa_enabled = True
             user.save(update_fields=["mfa_enabled"])
             request = self.client.get("/api/schools/resources/")
             request.user = user
             self.assertTrue(IsApprovedSchoolMember().has_permission(request, None), role)
             self.assertTrue(IsAuthenticatedAndPasswordChanged().has_permission(request, None), role)
+            if role in {User.Role.SCHOOL_ADMIN, User.Role.CONTENT_MANAGER}:
+                self.assertTrue(IsSchoolAcademicManager().has_permission(request, None), role)
 
     def test_role_mfa_policy_is_disabled_by_default_for_safe_rollout(self):
         from django.test import override_settings
