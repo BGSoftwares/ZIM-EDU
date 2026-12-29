@@ -248,3 +248,51 @@ class AssessmentApiTests(TestCase):
         filtered = self.client.get(f"/api/schools/assessments/analytics/?class_group={foreign_class.id}")
         self.assertEqual(filtered.status_code, 200)
         self.assertEqual(filtered.data["summary"]["attempts"], 0)
+
+    def test_foreign_school_admin_cannot_list_read_or_publish_assessment(self):
+        assessment_id = self.create_assessment()
+        foreign_admin = User.objects.create_user(
+            username="foreign_assessment_admin",
+            email="foreign-admin@other-assessment.test",
+            password="Strong-admin-pass-123",
+            role=User.Role.SCHOOL_ADMIN,
+            school=self.other_school,
+        )
+        self.client.force_authenticate(foreign_admin)
+
+        listing = self.client.get("/api/schools/assessments/")
+        detail = self.client.get(f"/api/schools/assessments/{assessment_id}/")
+        publish = self.client.post(
+            f"/api/schools/assessments/{assessment_id}/publish/", {}, format="json"
+        )
+
+        self.assertEqual(listing.status_code, 200, listing.data)
+        self.assertEqual(listing.data, [])
+        self.assertEqual(detail.status_code, 404)
+        self.assertEqual(publish.status_code, 404)
+        self.assertEqual(
+            Assessment.objects.get(pk=assessment_id).status,
+            Assessment.Status.DRAFT,
+        )
+
+    def test_foreign_school_admin_cannot_read_or_list_assessment_attempts(self):
+        assessment_id = self.create_assessment()
+        self.publish(assessment_id)
+        self.client.force_authenticate(self.student)
+        started = self.client.post(
+            f"/api/schools/assessments/{assessment_id}/attempts/", {}, format="json"
+        )
+        self.assertEqual(started.status_code, 201, started.data)
+
+        foreign_admin = User.objects.create_user(
+            username="foreign_attempt_admin",
+            email="foreign-attempt-admin@other-assessment.test",
+            password="Strong-admin-pass-123",
+            role=User.Role.SCHOOL_ADMIN,
+            school=self.other_school,
+        )
+        self.client.force_authenticate(foreign_admin)
+        attempts = self.client.get(
+            f"/api/schools/assessments/{assessment_id}/attempts/"
+        )
+        self.assertEqual(attempts.status_code, 404)
