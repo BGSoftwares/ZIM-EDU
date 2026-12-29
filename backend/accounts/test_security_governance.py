@@ -91,6 +91,8 @@ class PlatformSecurityGovernanceTests(TestCase):
             name="MFA Policy School", slug="mfa-policy-school",
             contact_email="mfa-policy@example.test", status=School.Status.APPROVED,
         )
+        from rest_framework.test import APIRequestFactory
+        factory = APIRequestFactory()
         for role, username in (
             (User.Role.SCHOOL_ADMIN, "policy-school-admin"),
             (User.Role.FINANCE_OFFICER, "policy-finance"),
@@ -100,7 +102,7 @@ class PlatformSecurityGovernanceTests(TestCase):
                 username=username, email=f"{username}@example.test",
                 password="Strong-policy-pass-123", role=role, school=school,
             )
-            request = self.client.get("/api/schools/resources/")
+            request = factory.get("/api/schools/resources/")
             request.user = user
             self.assertFalse(IsApprovedSchoolMember().has_permission(request, None), role)
             self.assertFalse(IsAuthenticatedAndPasswordChanged().has_permission(request, None), role)
