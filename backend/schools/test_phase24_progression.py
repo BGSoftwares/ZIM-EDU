@@ -110,3 +110,69 @@ class LearnerProgressionApiTests(TestCase):
         response = self.client.post("/api/schools/academic/enrolments/progression/", self.payload(), format="json")
         self.assertEqual(response.status_code, 409)
         self.assertEqual(LearnerProgressionDecision.objects.filter(source_enrollment=self.enrollment).count(), 1)
+
+
+    def test_foreign_school_classes_cannot_be_used_for_progression(self):
+        other_school = School.objects.create(
+            name="Other Progression School", slug="other-progression-school",
+            contact_email="other@progression.test", status=School.Status.APPROVED,
+        )
+        foreign_admin = User.objects.create_user(
+            username="foreignprogressionadmin", email="foreignadmin@progression.test",
+            password="Strong-pass-12345", role=User.Role.SCHOOL_ADMIN, school=other_school,
+        )
+        foreign_year = AcademicYear.objects.create(
+            school=other_school, name="2028", start_date=date(2028, 1, 1),
+            end_date=date(2028, 12, 31), is_current=True,
+        )
+        foreign_curriculum = Curriculum.objects.create(
+            school=other_school, name="Other Curriculum", code="other-curriculum",
+        )
+        foreign_level = EducationLevel.objects.create(
+            school=other_school, curriculum=foreign_curriculum, name="Secondary", sequence=2,
+        )
+        foreign_grade = Grade.objects.create(
+            school=other_school, level=foreign_level, name="Form 4", sequence=4,
+        )
+        foreign_class = ClassGroup.objects.create(
+            school=other_school, academic_year=foreign_year, grade=foreign_grade,
+            name="Foreign Form 4A", capacity=10,
+        )
+        foreign_enrollment = Enrollment.objects.create(
+            school=other_school, student=User.objects.create_user(
+                username="foreignprogressionstudent", email="foreignstudent@progression.test",
+                password="Strong-pass-12345", role=User.Role.STUDENT, school=other_school,
+            ), class_group=foreign_class, enrolled_on=date(2028, 1, 10),
+        )
+
+        self.client.force_authenticate(self.admin)
+        roster = self.client.get(
+            f"/api/schools/academic/enrolments/progression/?class_group={foreign_class.id}"
+        )
+        self.assertEqual(roster.status_code, 404)
+
+        foreign_source = self.client.post(
+            "/api/schools/academic/enrolments/progression/",
+            self.payload(source_class=foreign_class.id),
+            format="json",
+        )
+        self.assertEqual(foreign_source.status_code, 404)
+
+        foreign_target = self.client.post(
+            "/api/schools/academic/enrolments/progression/",
+            self.payload(target_class=foreign_class.id),
+            format="json",
+        )
+        self.assertEqual(foreign_target.status_code, 404)
+        self.assertEqual(
+            Enrollment.objects.get(pk=self.enrollment.pk).status,
+            Enrollment.Status.ACTIVE,
+        )
+        self.assertEqual(
+            Enrollment.objects.get(pk=foreign_enrollment.pk).status,
+            Enrollment.Status.ACTIVE,
+        )
+        self.assertFalse(LearnerProgressionDecision.objects.exists())
+        self.assertFalse(
+            Enrollment.objects.filter(student=self.student, class_group=foreign_class).exists()
+        )
