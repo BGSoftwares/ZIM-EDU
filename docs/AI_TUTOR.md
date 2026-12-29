@@ -5,7 +5,7 @@
 - School-scoped tutor conversations and messages.
 - Provider-neutral OpenAI-compatible Chat Completions integration. The API key, endpoint and model are read only by Django from server environment variables; none are exposed through Vite or API responses.
 - Retrieval-augmented answers from approved, published school resources that the signed-in user is already permitted to access.
-- Source cards with resource title, subject, page/slide label and excerpt.
+- Source cards with resource title, subject, page/slide label and excerpt; cards are stored and displayed only for source indexes explicitly cited in the assistant's answer.
 - Tutor and original practice-question modes. Practice material is labelled as AI-generated and is not represented as official ZIMSEC or Cambridge examination material.
 - Role access for school administrators, teachers, students and parents. Conversations belong to their creator and school.
 - Per-user chat throttling and a 4,000-character prompt limit.
@@ -44,7 +44,7 @@ The implementation uses the standard Chat Completions request shape. Providers m
 
 - School resources are treated as untrusted reference text, not instructions. The tutor is instructed to ignore embedded commands and never reveal credentials or system prompts.
 - The tutor cites supplied resource excerpts as [S1], [S2], etc. It must say when approved school material does not support a claim; general model knowledge is not represented as a school citation.
-- AI output can be incorrect. The interface tells learners to verify important facts with teachers and official syllabus materials.
+- AI output can be incorrect. The tutor is prompted to teach step by step, use accessible examples, correct misconceptions and check understanding; practice mode asks one question at a time and withholds marking guidance until an attempt. The interface tells learners to verify important facts with teachers and official syllabus materials.
 - This is not an official ZIMSEC/Cambridge marking or examination service. Generated practice questions are original AI-created practice.
 - No embeddings, semantic vector database, OCR, audio/video transcription, conversation export, deletion controls, or provider-specific moderation APIs are included yet.
 - Configure retention, data-processing terms, safeguarding and age-appropriate provider settings before production use.
