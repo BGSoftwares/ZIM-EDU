@@ -1,6 +1,6 @@
 from rest_framework import permissions, viewsets
 from rest_framework.exceptions import PermissionDenied, ValidationError
-from accounts.permissions import IsApprovedSchoolMember
+from accounts.permissions import IsApprovedSchoolMember, privileged_mfa_satisfied
 from . import academic_models as academic
 from . import academic_serializers as serializers
 
@@ -8,7 +8,7 @@ from . import academic_serializers as serializers
 class IsSchoolAcademicManager(permissions.BasePermission):
     def has_permission(self, request, view):
         user = request.user
-        if not user or not user.is_authenticated or not user.is_active or getattr(user, "must_change_password", False):
+        if not user or not user.is_authenticated or not user.is_active or getattr(user, "must_change_password", False) or not privileged_mfa_satisfied(user):
             return False
         if user.is_superuser or user.role == "super_admin":
             return request.method in permissions.SAFE_METHODS
