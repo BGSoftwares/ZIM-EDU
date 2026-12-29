@@ -421,3 +421,52 @@ class CommercialOperationsApiTests(TestCase):
         self.client.force_authenticate(self.school_admin)
         response = self.client.get("/api/schools/billing/subscriptions/renewal-watch/")
         self.assertEqual(response.status_code, 403)
+
+
+    def test_school_admin_cannot_override_billing_tenant_with_query_parameters(self):
+        own = SchoolSubscription.objects.create(
+            school=self.school, plan=self.plan, status=SchoolSubscription.Status.ACTIVE,
+        )
+        SchoolSubscription.objects.create(
+            school=self.other_school, plan=self.plan, status=SchoolSubscription.Status.ACTIVE,
+        )
+        own_invoice = SchoolInvoice.objects.create(
+            school=self.school, number="ZEDU-TENANT-OWN", currency="USD",
+            subtotal=Decimal("10.00"), tax=Decimal("0.00"), total=Decimal("10.00"),
+            status=SchoolInvoice.Status.ISSUED,
+        )
+        SchoolInvoice.objects.create(
+            school=self.other_school, number="ZEDU-TENANT-OTHER", currency="USD",
+            subtotal=Decimal("20.00"), tax=Decimal("0.00"), total=Decimal("20.00"),
+            status=SchoolInvoice.Status.ISSUED,
+        )
+        self.client.force_authenticate(self.school_admin)
+
+        subscriptions = self.client.get(
+            f"/api/schools/billing/subscriptions/?school={self.other_school.pk}"
+        )
+        self.assertEqual(subscriptions.status_code, 200)
+        self.assertEqual([row["id"] for row in subscriptions.data], [own.id])
+
+        invoices = self.client.get(
+            f"/api/schools/billing/invoices/?school={self.other_school.pk}"
+        )
+        self.assertEqual(invoices.status_code, 200)
+        self.assertEqual([row["id"] for row in invoices.data], [own_invoice.id])
+
+    def test_school_admin_cannot_submit_payment_against_another_schools_invoice(self):
+        foreign_invoice = SchoolInvoice.objects.create(
+            school=self.other_school, number="ZEDU-TENANT-FOREIGN-PAY", currency="USD",
+            subtotal=Decimal("30.00"), tax=Decimal("0.00"), total=Decimal("30.00"),
+            status=SchoolInvoice.Status.ISSUED,
+        )
+        self.client.force_authenticate(self.school_admin)
+        response = self.client.post(
+            f"/api/schools/billing/invoices/{foreign_invoice.id}/payments/",
+            {"provider_reference": "FOREIGN-INVOICE-ATTEMPT"},
+            format="json",
+        )
+        self.assertEqual(response.status_code, 404)
+        self.assertFalse(PaymentRecord.objects.filter(
+            provider_reference="FOREIGN-INVOICE-ATTEMPT"
+        ).exists())
