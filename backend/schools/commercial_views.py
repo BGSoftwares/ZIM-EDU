@@ -135,12 +135,16 @@ class InvoiceReceiptView(APIView):
 class SubscriptionPlanListCreateView(APIView):
     permission_classes = [IsAuthenticatedAndPasswordChanged]
 
+    def get_permissions(self):
+        if self.request.method not in ("GET", "HEAD", "OPTIONS"):
+            return [IsPlatformAdministrator()]
+        return [IsAuthenticatedAndPasswordChanged()]
+
     def get(self, request):
         plans = SubscriptionPlan.objects.filter(is_active=True)
         return Response(SubscriptionPlanSerializer(plans, many=True).data)
 
     def post(self, request):
-        self.check_permissions(request)
         serializer = SubscriptionPlanSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
         plan = serializer.save()
