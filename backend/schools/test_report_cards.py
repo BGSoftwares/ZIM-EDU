@@ -109,3 +109,34 @@ class ReportCardApiTests(TestCase):
         foreign_student = User.objects.create_user(username="foreignreports", email="foreign@reports.test", password="Strong-student-pass-123", role=User.Role.STUDENT, school=self.other)
         self.client.force_authenticate(foreign_student)
         self.assertEqual(self.client.get(f"/api/schools/report-cards/{card.id}/").status_code, 404)
+
+    def test_foreign_school_admin_cannot_list_read_comment_or_publish_card(self):
+        card = self.generate()
+        foreign_admin = User.objects.create_user(
+            username="foreign_reports_admin",
+            email="foreign-admin@other-reports.test",
+            password="Strong-admin-pass-123",
+            role=User.Role.SCHOOL_ADMIN,
+            school=self.other,
+        )
+        self.client.force_authenticate(foreign_admin)
+
+        listing = self.client.get("/api/schools/report-cards/")
+        detail = self.client.get(f"/api/schools/report-cards/{card.id}/")
+        comment = self.client.post(
+            f"/api/schools/report-cards/{card.id}/comments/",
+            {"headmaster_comment": "Unauthorised cross-tenant update."},
+            format="json",
+        )
+        publish = self.client.post(
+            f"/api/schools/report-cards/{card.id}/publish/", {}, format="json"
+        )
+
+        self.assertEqual(listing.status_code, 200, listing.data)
+        self.assertEqual(listing.data, [])
+        self.assertEqual(detail.status_code, 404)
+        self.assertEqual(comment.status_code, 404)
+        self.assertEqual(publish.status_code, 404)
+        card.refresh_from_db()
+        self.assertEqual(card.status, ReportCard.Status.DRAFT)
+        self.assertEqual(card.headmaster_comment, "")
