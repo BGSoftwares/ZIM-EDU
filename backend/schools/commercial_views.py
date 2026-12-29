@@ -5,11 +5,10 @@ from django.db import IntegrityError, transaction
 from django.utils import timezone
 from django.utils.dateparse import parse_datetime
 from rest_framework import serializers, status
-from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
-from accounts.permissions import IsPlatformAdministrator, IsApprovedSchoolMember
+from accounts.permissions import IsPlatformAdministrator, IsApprovedSchoolMember, IsAuthenticatedAndPasswordChanged
 from .models import School
 from .commercial_models import SubscriptionPlan, SchoolSubscription, SchoolInvoice, PaymentRecord
 
@@ -134,14 +133,13 @@ class InvoiceReceiptView(APIView):
 
 
 class SubscriptionPlanListCreateView(APIView):
-    permission_classes = [IsAuthenticated]
+    permission_classes = [IsAuthenticatedAndPasswordChanged]
 
     def get(self, request):
         plans = SubscriptionPlan.objects.filter(is_active=True)
         return Response(SubscriptionPlanSerializer(plans, many=True).data)
 
     def post(self, request):
-        self.permission_classes = [IsPlatformAdministrator]
         self.check_permissions(request)
         serializer = SubscriptionPlanSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
