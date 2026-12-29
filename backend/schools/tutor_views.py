@@ -10,7 +10,7 @@ from accounts.audit import record_audit_event
 from accounts.permissions import IsApprovedSchoolMember
 from .academic_models import Subject
 from .tutor_models import TutorConversation, TutorMessage, TutorMessageSource
-from .tutor_services import request_tutor_completion, retrieve_sources
+from .tutor_services import cited_source_indexes, request_tutor_completion, retrieve_sources
 
 
 TUTOR_ROLES = {"school_admin", "teacher", "student", "parent"}
@@ -183,7 +183,10 @@ class TutorMessageCreateView(APIView):
             content=answer,
             provider_model=getattr(settings, "AI_MODEL", "")[:120],
         )
-        for chunk in source_chunks:
+        # A source card is evidence only when the assistant explicitly cites it.
+        # This prevents retrieved-but-unused passages being presented as support.
+        for source_index in cited_source_indexes(answer, len(source_chunks)):
+            chunk = source_chunks[source_index - 1]
             TutorMessageSource.objects.create(
                 message=assistant_message,
                 chunk=chunk,
