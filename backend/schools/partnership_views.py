@@ -78,7 +78,7 @@ class PartnershipAgreementView(APIView):
 
 
 class RevenueAllocationView(APIView):
-    permission_classes = [IsAuthenticated]
+    permission_classes = [IsAuthenticatedAndPasswordChanged]
 
     def get(self, request):
         rows = RevenueAllocation.objects.select_related("school", "agreement", "payment", "payment__invoice")
@@ -135,7 +135,7 @@ def models_end_filter(payment_date):
 
 
 class PartnershipAgreementDeactivateView(APIView):
-    permission_classes = [IsAuthenticated]
+    permission_classes = [IsAuthenticatedAndPasswordChanged]
 
     def post(self, request, agreement_id):
         if not is_platform_admin(request.user):
