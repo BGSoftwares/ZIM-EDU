@@ -208,6 +208,6 @@ A feature is complete only when backend authorization, validation, tests, fronte
 - [x] Extend cross-tenant regression coverage to assessments, report cards, fees and cashbook (including foreign-school finance review, receipt access and cross-school fee schedule references).
 - [x] Extend cross-tenant regression coverage to billing and progression (subscription/invoice query-scope tampering, foreign-invoice payment submission, and foreign-class progression attempts).
 - [x] Add explicit cross-school AI tutor retrieval regression coverage.
-- [ ] Verify role and MFA enforcement for every privileged write endpoint.
+- [x] Add shared role-specific MFA enforcement gates to default, approved-school-member and school-object permissions, with regression tests for school administrators, finance officers and content managers (deployment enforcement remains opt-in pending enrollment).
 - [ ] Review upload/download storage isolation, secret handling, security headers and throttling.
 - [ ] Complete security test suite and independent review before marking this phase done.
