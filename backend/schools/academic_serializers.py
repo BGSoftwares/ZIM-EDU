@@ -5,6 +5,27 @@ from .academic_models import (
 )
 
 
+def _related_records(record, seen=None):
+    """Yield a model record and its forward-FK dependencies."""
+    if record is None or not hasattr(record, "_meta"):
+        return
+    seen = seen or set()
+    identity = (record.__class__, getattr(record, "pk", None) or id(record))
+    if identity in seen:
+        return
+    seen.add(identity)
+    yield record
+    for field in record._meta.concrete_fields:
+        if not field.is_relation or not (field.many_to_one or field.one_to_one) or field.name == "school":
+            continue
+        try:
+            related = getattr(record, field.name)
+        except (AttributeError, record.__class__.DoesNotExist):
+            continue
+        if related is not None:
+            yield from _related_records(related, seen)
+
+
 class SchoolScopedSerializer(serializers.ModelSerializer):
     class Meta:
         model = AcademicYear
@@ -14,14 +35,23 @@ class SchoolScopedSerializer(serializers.ModelSerializer):
     def validate(self, attrs):
         attrs = super().validate(attrs)
         school_id = self.context["request"].user.school_id
+        expected_roles = {"teacher": "teacher", "class_teacher": "teacher", "student": "student", "parent": "parent"}
         for field, value in attrs.items():
             if value is None:
                 continue
             if hasattr(value, "school_id") and value.school_id != school_id:
                 raise serializers.ValidationError({field: "This record belongs to another school."})
-            expected_roles = {"teacher": "teacher", "class_teacher": "teacher", "student": "student", "parent": "parent"}
             if field in expected_roles and getattr(value, "role", None) != expected_roles[field]:
                 raise serializers.ValidationError({field: f"Select an account with the {expected_roles[field]} role."})
+            # Checking only the selected row's school_id is insufficient when its
+            # own foreign keys point at another tenant (e.g. a local Subject linked
+            # to a foreign Curriculum). Validate the complete related-record chain.
+            for related in _related_records(value):
+                related_school_id = getattr(related, "school_id", None)
+                if related_school_id is not None and related_school_id != school_id:
+                    raise serializers.ValidationError({
+                        field: "This record references data belonging to another school."
+                    })
         start = attrs.get("start_date")
         end = attrs.get("end_date")
         if start and end and end <= start:
