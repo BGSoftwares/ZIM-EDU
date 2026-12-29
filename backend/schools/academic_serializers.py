@@ -6,8 +6,8 @@ from .academic_models import (
 
 
 def _related_records(record, seen=None):
-    """Yield a record and its forward-FK dependencies for tenant consistency checks."""
-    if record is None:
+    """Yield a model record and its forward-FK dependencies."""
+    if record is None or not hasattr(record, "_meta"):
         return
     seen = seen or set()
     identity = (record.__class__, getattr(record, "pk", None) or id(record))
