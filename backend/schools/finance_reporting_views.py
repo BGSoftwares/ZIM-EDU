@@ -149,7 +149,7 @@ class FinanceReportView(APIView):
 
 class SubscriptionRenewalMonitorView(APIView):
     """Read-only renewal watchlist; never silently extends or changes subscriptions."""
-    permission_classes = [IsAuthenticated]
+    permission_classes = [IsAuthenticatedAndPasswordChanged]
 
     def get(self, request):
         if not _platform_admin(request.user):
