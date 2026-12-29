@@ -92,4 +92,7 @@ class LearnerFeePayment(models.Model):
     class Meta:
         ordering = ["-created_at"]
         constraints = [models.CheckConstraint(condition=Q(amount__gt=0), name="learner_fee_payment_positive")]
-        indexes = [models.Index(fields=["invoice", "status"], name="fee_payment_invoice_status")]
+        indexes = [
+            models.Index(fields=["invoice", "status"], name="fee_payment_invoice_status"),
+            models.Index(fields=["invoice", "status", "created_at"], name="fee_pay_invoice_status_date"),
+        ]
