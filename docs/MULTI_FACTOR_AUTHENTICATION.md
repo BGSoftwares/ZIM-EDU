@@ -41,4 +41,10 @@ At the next sign-in, enter the authenticator code. An unused recovery code can b
 5. Test enrollment, TOTP login, recovery-code login, recovery-code replay rejection, expired setup, expired/replayed challenges, password-change invalidation, disable, and session invalidation after logout.
 6. Do not expose the encryption key, raw TOTP secret after setup, recovery-code hashes, or challenge-signing material in frontend environment variables or logs.
 
-MFA is optional at this stage. Users without MFA enabled continue to use the existing verified-email and password sign-in flow. Platform-wide mandatory MFA policy and administrator-managed recovery are separate future controls.
+MFA enrollment is available to all accounts. Enforcement is controlled by backend-only deployment flags so schools can complete enrollment and recovery drills before enforcement is enabled:
+- `ZIMEDU_REQUIRE_PLATFORM_ADMIN_MFA`
+- `ZIMEDU_REQUIRE_SCHOOL_ADMIN_MFA`
+- `ZIMEDU_REQUIRE_FINANCE_OFFICER_MFA`
+- `ZIMEDU_REQUIRE_CONTENT_MANAGER_MFA`
+
+When a role's flag is enabled, shared API permission classes block that role's protected API access until MFA is enabled. This applies consistently to the default authenticated permission, approved-school-member permission, and school-object permission. Keep these flags false during staged enrollment; enable them only after affected users have enrolled, tested recovery codes, and support staff are ready. Flags are read by Django on the server and must never be placed in frontend `VITE_*` variables.
