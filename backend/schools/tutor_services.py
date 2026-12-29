@@ -172,7 +172,7 @@ def cited_source_indexes(answer, source_count):
     """Return valid, unique 1-based source indexes explicitly cited by the answer."""
     cited = {
         int(index)
-        for index in re.findall(r"(?<![A-Za-z0-9])\\[S(\\d+)\\]", answer)
+        for index in re.findall(r"(?<![A-Za-z0-9])\[S(\d+)\]", answer)
     }
     return sorted(index for index in cited if 1 <= index <= source_count)
 
