@@ -4,6 +4,8 @@ from django.test import TestCase, override_settings
 from rest_framework.test import APIClient
 
 from accounts.models import AuditEvent
+from accounts.permissions import IsApprovedSchoolMember, IsAuthenticatedAndPasswordChanged
+from schools.models import School
 
 User = get_user_model()
 
@@ -78,6 +80,55 @@ class PlatformSecurityGovernanceTests(TestCase):
         force_authenticate(request, user=user)
         request.user = user
         self.assertTrue(IsAuthenticatedAndPasswordChanged().has_permission(request, None))
+
+    @override_settings(
+        ZIMEDU_REQUIRE_SCHOOL_ADMIN_MFA=True,
+        ZIMEDU_REQUIRE_FINANCE_OFFICER_MFA=True,
+        ZIMEDU_REQUIRE_CONTENT_MANAGER_MFA=True,
+    )
+    def test_privileged_school_roles_are_blocked_until_mfa_is_enabled(self):
+        school = School.objects.create(
+            name="MFA Policy School", slug="mfa-policy-school",
+            contact_email="mfa-policy@example.test", status=School.Status.APPROVED,
+        )
+        for role, username in (
+            (User.Role.SCHOOL_ADMIN, "policy-school-admin"),
+            (User.Role.FINANCE_OFFICER, "policy-finance"),
+            (User.Role.CONTENT_MANAGER, "policy-content"),
+        ):
+            user = User.objects.create_user(
+                username=username, email=f"{username}@example.test",
+                password="Strong-policy-pass-123", role=role, school=school,
+            )
+            request = self.client.get("/api/schools/resources/")
+            request.user = user
+            self.assertFalse(IsApprovedSchoolMember().has_permission(request, None), role)
+            self.assertFalse(IsAuthenticatedAndPasswordChanged().has_permission(request, None), role)
+            user.mfa_enabled = True
+            user.save(update_fields=["mfa_enabled"])
+            request = self.client.get("/api/schools/resources/")
+            request.user = user
+            self.assertTrue(IsApprovedSchoolMember().has_permission(request, None), role)
+            self.assertTrue(IsAuthenticatedAndPasswordChanged().has_permission(request, None), role)
+
+    def test_role_mfa_policy_is_disabled_by_default_for_safe_rollout(self):
+        from django.test import override_settings
+        with override_settings(
+            ZIMEDU_REQUIRE_SCHOOL_ADMIN_MFA=False,
+            ZIMEDU_REQUIRE_FINANCE_OFFICER_MFA=False,
+            ZIMEDU_REQUIRE_CONTENT_MANAGER_MFA=False,
+        ):
+            school = School.objects.create(
+                name="MFA Rollout School", slug="mfa-rollout-school",
+                contact_email="mfa-rollout@example.test", status=School.Status.APPROVED,
+            )
+            user = User.objects.create_user(
+                username="rollout-admin", email="rollout-admin@example.test",
+                password="Strong-rollout-pass-123", role=User.Role.SCHOOL_ADMIN, school=school,
+            )
+            request = self.client.get("/api/schools/resources/")
+            request.user = user
+            self.assertTrue(IsApprovedSchoolMember().has_permission(request, None))
 
     def test_failed_signins_are_audited_and_flagged(self):
         for _ in range(5):
