@@ -206,7 +206,7 @@ A feature is complete only when backend authorization, validation, tests, fronte
 - [x] Reject nested cross-school academic foreign-key chains during academic record create/update validation.
 - [x] Add regression coverage for a tenant-local academic record referencing another school's curriculum.
 - [x] Extend cross-tenant regression coverage to assessments, report cards, fees and cashbook (including foreign-school finance review, receipt access and cross-school fee schedule references).
-- [ ] Extend cross-tenant regression coverage to billing and progression.
+- [x] Extend cross-tenant regression coverage to billing and progression (subscription/invoice query-scope tampering, foreign-invoice payment submission, and foreign-class progression attempts).
 - [x] Add explicit cross-school AI tutor retrieval regression coverage.
 - [ ] Verify role and MFA enforcement for every privileged write endpoint.
 - [ ] Review upload/download storage isolation, secret handling, security headers and throttling.
