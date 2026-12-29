@@ -2,6 +2,7 @@ import json
 import re
 import urllib.error
 import urllib.request
+from urllib.parse import urlsplit
 from collections import Counter
 
 from django.conf import settings
@@ -218,12 +219,41 @@ def _system_prompt(sources, mode):
     )
 
 
+
+def _validated_provider_endpoint(endpoint):
+    """Accept only credential-free HTTPS provider URLs."""
+    try:
+        parsed = urlsplit(endpoint)
+        valid = (
+            parsed.scheme == "https"
+            and bool(parsed.hostname)
+            and parsed.username is None
+            and parsed.password is None
+            and not parsed.fragment
+        )
+    except ValueError:
+        valid = False
+    if not valid:
+        raise RuntimeError(
+            "The AI tutor provider endpoint is invalid. Configure a credential-free HTTPS endpoint on the server."
+        )
+    return endpoint
+
+
+class _NoRedirectHandler(urllib.request.HTTPRedirectHandler):
+    """Do not forward provider authorization headers to redirected hosts."""
+
+    def redirect_request(self, request, response, code, message, headers, new_url):
+        return None
+
+
 def request_tutor_completion(messages, sources, mode):
     api_key = getattr(settings, "AI_API_KEY", "").strip()
     endpoint = getattr(settings, "AI_CHAT_COMPLETIONS_URL", "").strip()
     model = getattr(settings, "AI_MODEL", "").strip()
     if getattr(settings, "AI_PROVIDER", "") != "openai_compatible" or not api_key or not endpoint or not model:
         raise RuntimeError("The AI tutor is not configured yet. A school platform administrator must configure the AI provider on the server.")
+    endpoint = _validated_provider_endpoint(endpoint)
     payload = {
         "model": model,
         "temperature": 0.25,
@@ -236,7 +266,8 @@ def request_tutor_completion(messages, sources, mode):
         method="POST",
     )
     try:
-        with urllib.request.urlopen(request, timeout=45) as response:
+        opener = urllib.request.build_opener(_NoRedirectHandler())
+        with opener.open(request, timeout=45) as response:
             result = json.loads(response.read(1_500_000).decode("utf-8"))
     except (urllib.error.URLError, TimeoutError, json.JSONDecodeError, UnicodeDecodeError) as exc:
         raise RuntimeError("The AI tutor could not reach its configured provider. Please try again shortly.") from exc

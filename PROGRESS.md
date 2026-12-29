@@ -2,27 +2,24 @@
 
 ## Current focus
 
-Strengthen the AI learning tutor with repeatable quality checks and harness-style development discipline.
+Harden the AI tutor's outbound provider connection.
 
-## Completed in this work slice
+## Completed
 
-- Added repository-wide agent instructions in `AGENTS.md`.
-- Added an AI tutor evaluation protocol with deterministic and manual/model-backed scenarios.
-- Improved tutor instructions for step-by-step teaching, age/grade uncertainty, misconception correction and formative checks.
-- Changed source-card persistence so only valid source indexes explicitly cited by the assistant are attached to its answer.
-- Added deterministic regression tests for citation parsing, teaching instructions, practice-mode sequencing and untrusted source handling.
-- Updated `docs/AI_TUTOR.md` to describe the new behaviour.
+- Merged PR #46: teaching prompt improvements, citation-to-source-card consistency, deterministic tutor harness tests, repository agent instructions and evaluation protocol.
+- Added a follow-up change on `feature/ai-provider-endpoint-hardening` to require credential-free HTTPS provider endpoints and disable HTTP redirects, preventing accidental bearer-token forwarding to redirected destinations.
+- Added deterministic tests for accepted/rejected endpoint forms and redirect refusal.
 
-## Verification status
+## Verification
 
-- GitHub branch: `feature/ai-tutor-harness-quality`
-- Automated test/build status: pending GitHub Actions for the pull request.
-- Live-provider evaluation: not yet run; requires an approved server-side provider configuration and synthetic test resources.
-- Production readiness: not certified by this change.
+- PR #46 merged by squash; merge commit: `988e5f1fdf2d1fc620e39edb1402a75f8e537e0f`.
+- Previous CI run passed frontend build, backend checks, migration consistency, container builds and Compose validation.
+- Current endpoint-hardening change is awaiting its own CI run.
+- Live-provider educational evaluation remains outstanding and must use synthetic school resources.
 
 ## Next steps
 
-1. Run focused tutor tests and the full backend CI suite.
-2. Review frontend build and all required GitHub checks.
-3. Run the manual evaluation set against the configured provider before promoting prompt/model changes.
-4. Continue the next bounded tutor improvement only after this slice is verified.
+1. Review the endpoint-hardening diff and run backend and frontend CI.
+2. Fix any failures before merge.
+3. Continue the documented tutor evaluation and remaining Phase 25 security work.
+4. Do not claim production readiness until operational and live-provider gates are satisfied.
