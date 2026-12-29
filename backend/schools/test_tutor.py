@@ -7,7 +7,10 @@ from schools.academic_models import Curriculum, ParentStudentLink, Subject
 from schools.models import School
 from schools.resource_models import LearningResource
 from schools.tutor_models import TutorConversation, TutorKnowledgeChunk, TutorMessage, TutorMessageSource
-from schools.tutor_services import cited_source_indexes, index_learning_resource, retrieve_sources, _system_prompt
+from schools.tutor_services import (
+    _NoRedirectHandler, _system_prompt, _validated_provider_endpoint,
+    cited_source_indexes, index_learning_resource, retrieve_sources,
+)
 
 
 class TutorApiTests(TestCase):
@@ -183,6 +186,29 @@ class TutorApiTests(TestCase):
 
 
 class TutorQualityHarnessTests(SimpleTestCase):
+    def test_provider_endpoint_requires_https_and_a_hostname(self):
+        self.assertEqual(
+            _validated_provider_endpoint("https://api.example.test/v1/chat/completions"),
+            "https://api.example.test/v1/chat/completions",
+        )
+        for endpoint in (
+            "http://api.example.test/chat",
+            "file:///etc/passwd",
+            "https:///missing-host",
+            "https://user:secret@api.example.test/chat",
+            "https://api.example.test/chat#fragment",
+            "not-a-url",
+        ):
+            with self.subTest(endpoint=endpoint):
+                with self.assertRaisesRegex(RuntimeError, "credential-free HTTPS"):
+                    _validated_provider_endpoint(endpoint)
+
+    def test_provider_redirects_are_not_followed(self):
+        handler = _NoRedirectHandler()
+        self.assertIsNone(
+            handler.redirect_request(None, None, 302, "Found", {}, "https://other.example.test/")
+        )
+
     def test_only_valid_explicit_citations_are_linked_to_source_cards(self):
         answer = "Plants use light energy [S1]. A second point is supported [S3]. [S3]"
         self.assertEqual(cited_source_indexes(answer, 3), [1, 3])
