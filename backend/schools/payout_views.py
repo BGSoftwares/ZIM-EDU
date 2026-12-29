@@ -90,7 +90,7 @@ class PartnerPayoutView(APIView):
 
 
 class PartnerPayoutActionView(APIView):
-    permission_classes = [IsAuthenticated]
+    permission_classes = [IsAuthenticatedAndPasswordChanged]
 
     def post(self, request, payout_id, action):
         if not _platform_admin(request.user):
@@ -146,7 +146,7 @@ class PartnerPayoutActionView(APIView):
 
 
 class PartnerFinancialStatementView(APIView):
-    permission_classes = [IsAuthenticated]
+    permission_classes = [IsAuthenticatedAndPasswordChanged]
 
     def get(self, request):
         if not _platform_admin(request.user):
