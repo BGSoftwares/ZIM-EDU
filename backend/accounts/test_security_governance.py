@@ -111,7 +111,7 @@ class PlatformSecurityGovernanceTests(TestCase):
                 self.assertFalse(IsSchoolAcademicManager().has_permission(request, None), role)
             user.mfa_enabled = True
             user.save(update_fields=["mfa_enabled"])
-            request = self.client.get("/api/schools/resources/")
+            request = factory.get("/api/schools/resources/")
             request.user = user
             self.assertTrue(IsApprovedSchoolMember().has_permission(request, None), role)
             self.assertTrue(IsAuthenticatedAndPasswordChanged().has_permission(request, None), role)
@@ -133,7 +133,8 @@ class PlatformSecurityGovernanceTests(TestCase):
                 username="rollout-admin", email="rollout-admin@example.test",
                 password="Strong-rollout-pass-123", role=User.Role.SCHOOL_ADMIN, school=school,
             )
-            request = self.client.get("/api/schools/resources/")
+            from rest_framework.test import APIRequestFactory
+            request = APIRequestFactory().get("/api/schools/resources/")
             request.user = user
             self.assertTrue(IsApprovedSchoolMember().has_permission(request, None))
 
