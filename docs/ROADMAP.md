@@ -205,7 +205,8 @@ A feature is complete only when backend authorization, validation, tests, fronte
 - [ ] Audit every API queryset, object lookup, serializer relationship and file operation for school ownership.
 - [x] Reject nested cross-school academic foreign-key chains during academic record create/update validation.
 - [x] Add regression coverage for a tenant-local academic record referencing another school's curriculum.
-- [ ] Extend cross-tenant regression coverage to assessments, report cards, fees, cashbook, billing, tutor retrieval and progression. (Report-card list/detail/comment/publish isolation regression added in the current PR.)
+- [x] Extend cross-tenant regression coverage to assessments, report cards, fees and cashbook (including foreign-school finance review, receipt access and cross-school fee schedule references).
+- [ ] Extend cross-tenant regression coverage to billing, tutor retrieval and progression.
 - [ ] Verify role and MFA enforcement for every privileged write endpoint.
 - [ ] Review upload/download storage isolation, secret handling, security headers and throttling.
 - [ ] Complete security test suite and independent review before marking this phase done.
