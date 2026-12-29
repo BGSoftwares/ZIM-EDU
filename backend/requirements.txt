@@ -11,3 +11,5 @@ python-docx>=1.1,<2.0
 python-pptx>=1.0,<2.0
 pyotp>=2.9,<3.0
 cryptography>=44,<47
+celery[redis]>=5.4,<6.0
+django-redis>=5.4,<6.0
