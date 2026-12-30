@@ -27,7 +27,7 @@ jobs:
         # CVE-2026-137940 is narrowly scoped to Pillow ImageMath integer division/modulo.
         # The application only extracts PPTX text with python-pptx; it does not decode TIFFs or call ImageMath.
         # Track the temporary exception and remove it when Pillow publishes a fixed release (see SECURITY.md).
-        run: pip install pip-audit && pip-audit -r requirements.txt --ignore-vuln CVE-2026-137940
+        run: test -f ../SECURITY.md && grep -Fq 'CVE-2026-137940' ../SECURITY.md && pip install pip-audit && pip-audit -r requirements.txt --ignore-vuln CVE-2026-137940
       - run: python manage.py check
       - name: Check production security settings
         run: python manage.py check --deploy
