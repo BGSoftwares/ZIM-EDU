@@ -4,8 +4,14 @@ from django.views.decorators.http import require_GET
 
 
 @require_GET
+def live(request):
+    """Liveness probe: confirm the Django process can serve a request."""
+    return JsonResponse({"status": "ok", "service": "zim-edu-api"})
+
+
+@require_GET
 def health(request):
-    """Readiness probe: report healthy only when the configured DB is reachable."""
+    """Backward-compatible readiness probe; require the database to be reachable."""
     try:
         connection.ensure_connection()
     except Exception:
