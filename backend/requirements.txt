@@ -13,4 +13,3 @@ pyotp>=2.9,<3.0
 cryptography>=50.0,<51.0
 celery[redis]>=5.4,<6.0
 django-redis>=5.4,<6.0
-Pillow>=13.1,<14.0
