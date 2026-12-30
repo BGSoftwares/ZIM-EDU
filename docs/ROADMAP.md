@@ -222,3 +222,13 @@ A feature is complete only when backend authorization, validation, tests, fronte
 - [ ] Run representative authenticated load tests in staging and record measured capacity.
 - [ ] Move private media to shared object storage before multi-host API scaling.
 - [ ] Configure production load balancing, connection pooling, metrics and alerting.
+
+## Phase 27 — Production reliability and observability
+- [x] Separate API liveness from database readiness while preserving the existing readiness URL.
+- [x] Add regression tests for liveness independence, method restrictions and safe dependency failure responses.
+- [x] Add a broker-mediated Celery worker health check to the Compose deployment baseline.
+- [ ] Validate API readiness and worker recovery during controlled dependency interruptions in staging.
+- [ ] Add authenticated synthetic load tests and record measured capacity.
+- [ ] Add centralised metrics, log correlation, queue monitoring and alert routing.
+- [ ] Complete database and private-media backup restoration drills.
+- [ ] Implement shared private object storage and production load balancing before multi-host rollout.
