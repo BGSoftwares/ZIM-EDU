@@ -142,6 +142,7 @@ class Enrollment(SchoolScopedModel):
 
     class Meta:
         constraints = [models.UniqueConstraint(fields=["student", "class_group"], name="uniq_student_class_enrollment")]
+        indexes = [models.Index(fields=["school", "class_group", "status"], name="enrol_school_class_status")]
 
 
 class TeacherAllocation(SchoolScopedModel):

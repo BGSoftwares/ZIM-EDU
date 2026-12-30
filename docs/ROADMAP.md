@@ -211,3 +211,14 @@ A feature is complete only when backend authorization, validation, tests, fronte
 - [x] Add shared role-specific MFA enforcement gates to default, approved-school-member and school-object permissions, with regression tests for school administrators, finance officers and content managers (deployment enforcement remains opt-in pending enrollment).
 - [ ] Review upload/download storage isolation, secret handling, security headers and throttling.
 - [ ] Complete security test suite and independent review before marking this phase done.
+
+
+## Milestone 8 — Performance and horizontal scalability foundation
+- [x] Redis-backed shared cache configuration with development fallback and bounded cache timeouts.
+- [x] Celery worker and single-scheduler services; daily subscription notifications run through a retrying task.
+- [x] Add composite indexes for enrolment, attendance and fee-payment access patterns.
+- [x] Add a k6 baseline ramp test and performance/scaling runbook.
+- [ ] Add explicit tenant-safe endpoint caching with invalidation tests for selected read-heavy endpoints.
+- [ ] Run representative authenticated load tests in staging and record measured capacity.
+- [ ] Move private media to shared object storage before multi-host API scaling.
+- [ ] Configure production load balancing, connection pooling, metrics and alerting.
