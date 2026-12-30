@@ -1,29 +1,27 @@
 # ZIM EDU Progress and Handoff
 
 ## Current focus
+Phase 27 — Production readiness, reliability and observability.
 
-Performance and horizontal scalability foundation (Phase 26), following privileged-role security hardening.
-
-## Completed in this work branch
-
-- Added Redis-backed Django cache configuration for production and local-memory development fallback.
-- Added Celery app discovery, a retrying task for the idempotent daily subscription-notification command, and worker/beat services.
-- Added composite indexes for school-scoped enrolment, attendance and fee-payment query patterns.
-- Added a k6 ramp profile and infrastructure tests for the cache and subscription task.
-- Added a performance/scaling runbook describing cache safety, index validation, load-test gates and multi-host storage requirements.
+## Completed in this phase branch
+- Added a dedicated lightweight API liveness probe at `/api/health/live/`; it confirms the Django process can respond without depending on PostgreSQL.
+- Preserved `/api/health/` as the backward-compatible database readiness probe.
+- Added regression tests for liveness independence, GET-only behaviour and safe readiness failure responses.
+- Added a Celery worker health check to Docker Compose using a broker-mediated worker ping.
+- Kept API readiness and worker health distinct so an unhealthy worker is visible to container orchestration rather than being hidden by the API health endpoint.
 
 ## Verification status
-
-- Changes are committed to `feature/phase26-performance-scalability-foundation`.
-- CI has not yet completed for this branch. Do not merge until backend tests, migration consistency, frontend build, container builds and Compose validation pass.
-- The k6 script has not been executed against staging; no measured capacity or performance SLO is claimed.
-- Endpoint-level cache usage and invalidation are not yet implemented. Shared Redis cache infrastructure is configured only.
-- Multi-host scaling is not yet production-ready: private media still uses a single-host Docker volume and a production load balancer/object-storage migration remain required.
+- CI is running on this phase branch; do not merge until all required checks pass.
+- No staging environment is connected to this session. No live load, failover, backup restore or disaster-recovery test has been performed.
+- Worker health check behaviour must be observed in the target Docker environment; Compose validation alone does not prove a running worker remains healthy.
+- The existing single-host private media volume still prevents safe multi-host API scaling.
+- The temporary Pillow dependency-audit exception remains documented in `SECURITY.md`.
 
 ## Next steps
-
-1. Run CI and fix every failure.
-2. Validate migrations and query plans against representative PostgreSQL staging data.
-3. Run the k6 profile in staging and record results.
-4. Add tenant-safe cache use to selected read-heavy endpoints with invalidation tests.
-5. Complete shared object storage, production load balancing, connection pooling and monitoring before multi-host rollout.
+1. Complete CI and fix all failures.
+2. Validate worker health transitions during Redis/worker restart in an isolated staging environment.
+3. Add authenticated synthetic load scenarios and run k6 against staging.
+4. Add centralised application/worker/database metrics, alerting and log correlation.
+5. Verify database and private-media backup restoration.
+6. Implement shared private object storage and production load balancing before horizontal multi-host rollout.
+7. Keep deployment blocked until the operational release gates are demonstrated.
