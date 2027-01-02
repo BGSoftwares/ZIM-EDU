@@ -6,7 +6,7 @@ from django.db.models import Sum
 from django.http import HttpResponse
 from django.utils import timezone
 from django.utils.dateparse import parse_date
-from rest_framework.permissions import IsAuthenticated
+from accounts.permissions import IsAuthenticatedAndPasswordChanged
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
@@ -41,7 +41,7 @@ def _payout_data(payout):
 
 
 class PartnerPayoutView(APIView):
-    permission_classes = [IsAuthenticated]
+    permission_classes = [IsAuthenticatedAndPasswordChanged]
 
     def get(self, request):
         if not _platform_admin(request.user):
@@ -90,7 +90,7 @@ class PartnerPayoutView(APIView):
 
 
 class PartnerPayoutActionView(APIView):
-    permission_classes = [IsAuthenticated]
+    permission_classes = [IsAuthenticatedAndPasswordChanged]
 
     def post(self, request, payout_id, action):
         if not _platform_admin(request.user):
@@ -146,7 +146,7 @@ class PartnerPayoutActionView(APIView):
 
 
 class PartnerFinancialStatementView(APIView):
-    permission_classes = [IsAuthenticated]
+    permission_classes = [IsAuthenticatedAndPasswordChanged]
 
     def get(self, request):
         if not _platform_admin(request.user):

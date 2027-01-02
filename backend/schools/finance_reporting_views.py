@@ -4,7 +4,7 @@ from decimal import Decimal
 from django.db.models import Count, Q, Sum
 from django.utils import timezone
 from django.utils.dateparse import parse_date
-from rest_framework.permissions import IsAuthenticated
+from accounts.permissions import IsAuthenticatedAndPasswordChanged
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
@@ -30,7 +30,7 @@ def _school_scope(request):
 
 class FinanceReportView(APIView):
     """Read-only financial reconciliation report with enforced school tenancy."""
-    permission_classes = [IsAuthenticated]
+    permission_classes = [IsAuthenticatedAndPasswordChanged]
 
     def get(self, request):
         invoices = _school_scope(request)
@@ -149,7 +149,7 @@ class FinanceReportView(APIView):
 
 class SubscriptionRenewalMonitorView(APIView):
     """Read-only renewal watchlist; never silently extends or changes subscriptions."""
-    permission_classes = [IsAuthenticated]
+    permission_classes = [IsAuthenticatedAndPasswordChanged]
 
     def get(self, request):
         if not _platform_admin(request.user):

@@ -88,3 +88,8 @@ GitHub Actions runs Django system checks, migration consistency checks, migratio
 ## Project status
 
 ZIM EDU is in active development and is not yet production-ready. Payment processing, subscription entitlements, email verification, multi-factor authentication, video/flashcard experiences, low-bandwidth download improvements, production monitoring and deployment/restore drills remain outstanding. External integrations must not be advertised as operational until their credentials and end-to-end workflows have been configured and verified.
+
+
+## Redis and background workers
+
+For local development, the default cache is process-local memory. To run Redis and asynchronous tasks, use Docker Compose, which starts Redis, the API, a Celery worker and one Celery Beat scheduler. The worker runs the daily subscription-notification command through a retrying task. See [Performance and scaling](PERFORMANCE_AND_SCALING.md) for cache policy, k6 testing, database index validation and horizontal scaling requirements.

@@ -50,7 +50,11 @@ ASGI_APPLICATION = "config.asgi.application"
 
 database_url = os.getenv("DATABASE_URL", "").strip()
 if database_url:
-    DATABASES = {"default": dj_database_url.parse(database_url, conn_max_age=600, conn_health_checks=True)}
+    DATABASES = {"default": dj_database_url.parse(
+        database_url,
+        conn_max_age=int(os.getenv("DB_CONN_MAX_AGE", "60")),
+        conn_health_checks=True,
+    )}
 else:
     DATABASES = {"default": {"ENGINE": "django.db.backends.sqlite3", "NAME": BASE_DIR / "db.sqlite3"}}
 
@@ -73,6 +77,51 @@ DATA_UPLOAD_MAX_MEMORY_SIZE = int(os.getenv("DJANGO_DATA_UPLOAD_MAX_MEMORY_SIZE"
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 AUTH_USER_MODEL = "accounts.User"
 
+REDIS_URL = os.getenv("REDIS_URL", "redis://localhost:6379/0").strip()
+CACHE_BACKEND = os.getenv("DJANGO_CACHE_BACKEND", "redis" if not DEBUG else "locmem").lower()
+if CACHE_BACKEND == "redis":
+    CACHES = {
+        "default": {
+            "BACKEND": "django_redis.cache.RedisCache",
+            "LOCATION": os.getenv("REDIS_CACHE_URL", REDIS_URL),
+            "OPTIONS": {
+                "CLIENT_CLASS": "django_redis.client.DefaultClient",
+                "SOCKET_CONNECT_TIMEOUT": 2,
+                "SOCKET_TIMEOUT": 2,
+                "IGNORE_EXCEPTIONS": os.getenv("REDIS_CACHE_FAIL_OPEN", "true").lower() == "true",
+            },
+            "KEY_PREFIX": "zimedu",
+            "TIMEOUT": int(os.getenv("DJANGO_CACHE_TIMEOUT", "300")),
+        }
+    }
+elif CACHE_BACKEND == "locmem":
+    CACHES = {
+        "default": {
+            "BACKEND": "django.core.cache.backends.locmem.LocMemCache",
+            "LOCATION": "zimedu-local",
+            "TIMEOUT": int(os.getenv("DJANGO_CACHE_TIMEOUT", "300")),
+        }
+    }
+else:
+    raise ImproperlyConfigured("DJANGO_CACHE_BACKEND must be 'redis' or 'locmem'.")
+
+CELERY_BROKER_URL = os.getenv("CELERY_BROKER_URL", REDIS_URL)
+CELERY_RESULT_BACKEND = os.getenv("CELERY_RESULT_BACKEND", REDIS_URL)
+CELERY_ACCEPT_CONTENT = ["json"]
+CELERY_TASK_SERIALIZER = "json"
+CELERY_RESULT_SERIALIZER = "json"
+CELERY_TIMEZONE = TIME_ZONE
+CELERY_TASK_TRACK_STARTED = True
+CELERY_TASK_ACKS_LATE = True
+CELERY_WORKER_PREFETCH_MULTIPLIER = 1
+CELERY_BROKER_CONNECTION_RETRY_ON_STARTUP = True
+CELERY_BEAT_SCHEDULE = {
+    "daily-subscription-notifications": {
+        "task": "schools.send_subscription_notifications",
+        "schedule": 86400.0,
+    },
+}
+
 EMAIL_BACKEND = os.getenv(
     "EMAIL_BACKEND",
     "django.core.mail.backends.console.EmailBackend" if DEBUG else "django.core.mail.backends.smtp.EmailBackend",
@@ -88,8 +137,11 @@ FRONTEND_BASE_URL = os.getenv("FRONTEND_BASE_URL", "http://localhost:5173").rstr
 PASSWORD_RESET_TIMEOUT = 60 * 60 * 3
 # Stable, backend-only key used to encrypt authenticator secrets at rest.
 MFA_ENCRYPTION_KEY = os.getenv("ZIMEDU_MFA_ENCRYPTION_KEY", SECRET_KEY)
-# Enable only after platform administrators have enrolled and tested recovery.
+# Enable each policy only after the affected role has enrolled and tested MFA recovery.
 ZIMEDU_REQUIRE_PLATFORM_ADMIN_MFA = os.getenv("ZIMEDU_REQUIRE_PLATFORM_ADMIN_MFA", "false").lower() == "true"
+ZIMEDU_REQUIRE_SCHOOL_ADMIN_MFA = os.getenv("ZIMEDU_REQUIRE_SCHOOL_ADMIN_MFA", "false").lower() == "true"
+ZIMEDU_REQUIRE_FINANCE_OFFICER_MFA = os.getenv("ZIMEDU_REQUIRE_FINANCE_OFFICER_MFA", "false").lower() == "true"
+ZIMEDU_REQUIRE_CONTENT_MANAGER_MFA = os.getenv("ZIMEDU_REQUIRE_CONTENT_MANAGER_MFA", "false").lower() == "true"
 
 CORS_ALLOWED_ORIGINS = [
     origin.strip()

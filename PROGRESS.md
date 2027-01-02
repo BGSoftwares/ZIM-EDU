@@ -2,24 +2,28 @@
 
 ## Current focus
 
-Harden the AI tutor's outbound provider connection.
+Performance and horizontal scalability foundation (Phase 26), following privileged-role security hardening.
 
-## Completed
+## Completed in this work branch
 
-- Merged PR #46: teaching prompt improvements, citation-to-source-card consistency, deterministic tutor harness tests, repository agent instructions and evaluation protocol.
-- Added a follow-up change on `feature/ai-provider-endpoint-hardening` to require credential-free HTTPS provider endpoints and disable HTTP redirects, preventing accidental bearer-token forwarding to redirected destinations.
-- Added deterministic tests for accepted/rejected endpoint forms and redirect refusal.
+- Added Redis-backed Django cache configuration for production and local-memory development fallback.
+- Added Celery app discovery, a retrying task for the idempotent daily subscription-notification command, and worker/beat services.
+- Added composite indexes for school-scoped enrolment, attendance and fee-payment query patterns.
+- Added a k6 ramp profile and infrastructure tests for the cache and subscription task.
+- Added a performance/scaling runbook describing cache safety, index validation, load-test gates and multi-host storage requirements.
 
-## Verification
+## Verification status
 
-- PR #46 merged by squash; merge commit: `988e5f1fdf2d1fc620e39edb1402a75f8e537e0f`.
-- Previous CI run passed frontend build, backend checks, migration consistency, container builds and Compose validation.
-- Current endpoint-hardening change is awaiting its own CI run.
-- Live-provider educational evaluation remains outstanding and must use synthetic school resources.
+- Changes are committed to `feature/phase26-performance-scalability-foundation`.
+- CI has not yet completed for this branch. Do not merge until backend tests, migration consistency, frontend build, container builds and Compose validation pass.
+- The k6 script has not been executed against staging; no measured capacity or performance SLO is claimed.
+- Endpoint-level cache usage and invalidation are not yet implemented. Shared Redis cache infrastructure is configured only.
+- Multi-host scaling is not yet production-ready: private media still uses a single-host Docker volume and a production load balancer/object-storage migration remain required.
 
 ## Next steps
 
-1. Review the endpoint-hardening diff and run backend and frontend CI.
-2. Fix any failures before merge.
-3. Continue the documented tutor evaluation and remaining Phase 25 security work.
-4. Do not claim production readiness until operational and live-provider gates are satisfied.
+1. Run CI and fix every failure.
+2. Validate migrations and query plans against representative PostgreSQL staging data.
+3. Run the k6 profile in staging and record results.
+4. Add tenant-safe cache use to selected read-heavy endpoints with invalidation tests.
+5. Complete shared object storage, production load balancing, connection pooling and monitoring before multi-host rollout.

@@ -44,7 +44,10 @@ class AttendanceSession(models.Model):
     class Meta:
         ordering = ["-session_date", "-created_at"]
         constraints = [models.UniqueConstraint(fields=["class_group", "session_date", "period_label"], name="attendance_class_date_period_unique")]
-        indexes = [models.Index(fields=["school", "session_date"], name="attendance_school_date_idx")]
+        indexes = [
+            models.Index(fields=["school", "session_date"], name="attendance_school_date_idx"),
+            models.Index(fields=["school", "class_group", "session_date"], name="att_school_class_date"),
+        ]
 
 
 class AttendanceRecord(models.Model):
@@ -65,4 +68,7 @@ class AttendanceRecord(models.Model):
 
     class Meta:
         constraints = [models.UniqueConstraint(fields=["session", "enrollment"], name="attendance_session_enrolment_unique")]
-        indexes = [models.Index(fields=["school", "enrollment"], name="attendance_school_enrol_idx")]
+        indexes = [
+            models.Index(fields=["school", "enrollment"], name="attendance_school_enrol_idx"),
+            models.Index(fields=["school", "session", "status"], name="att_school_session_status"),
+        ]
